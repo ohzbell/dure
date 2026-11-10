@@ -1,8 +1,5 @@
 "use strict";
 
-const ADMIN_ID = "ohzbell";
-const ADMIN_PASSWORD_SHA256 = "467da2f448515085ff6bf87ff1971d917f7b797397326a2101f67130cfc69dca";
-const SESSION_TTL = 8 * 60 * 60 * 1000;
 const LOGIN_LOCK_MS = 30000;
 const LOGIN_FAIL_LIMIT = 5;
 const SESSION_KEY = "dure.admin.session.v1";
@@ -835,26 +832,45 @@ async function loadStore() {
   const response = await fetch("data/store.json", { cache: "no-store", signal: timeoutSignal(2500) });
   if (!response.ok) throw new Error("store");
   const store = await response.json();
-  if (!store.endpoint || !store.key) throw new Error("store");
-  state.endpoint = String(store.endpoint).replace(/[^/]+$/, "festival.php");
-  state.key = store.key;
+  if (store.base && /^https:\/\/sis\.athenatov\.com\/[a-z0-9]+\/?$/.test(String(store.base))) {
+    state.endpoint = String(store.base).replace(/\/$/, "") + "/festival.php";
+  } else if (store.endpoint) {
+    state.endpoint = String(store.endpoint).replace(/[^/]+$/, "festival.php");
+  } else {
+    throw new Error("store");
+  }
+}
+
+function currentAdminSession() {
+  const data = readJson(SESSION_KEY);
+  if (!data || typeof data.id !== "string" || typeof data.exp !== "number" || data.exp < Date.now() || typeof data.token !== "string") {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (error) { /* ignore */ }
+    return null;
+  }
+  return data;
 }
 
 async function request(method, body) {
   if (!state.endpoint) await loadStore();
+  const payload = body && typeof body === "object" ? Object.assign({}, body) : body;
+  if (payload && typeof payload === "object" && payload.op && payload.op !== "login" && payload.op !== "pick" && payload.op !== "score") {
+    const session = currentAdminSession();
+    if (session) payload.session = session;
+  }
   const options = {
     method: method,
     cache: "no-store",
     signal: timeoutSignal(4000),
-    headers: { "X-Board-Key": state.key }
+    headers: {}
   };
-  if (body) {
+  if (payload) {
     options.headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(body);
+    options.body = JSON.stringify(payload);
   }
   const response = await fetch(state.endpoint, options);
   if (!response.ok) throw new Error("http");
   const doc = await response.json();
+  if (payload && (payload.op === "login" || payload.op === "session")) return doc;
   if (!doc || doc.ok !== true || !Array.isArray(doc.groups) || !Array.isArray(doc.picked)) throw new Error("shape");
   return doc;
 }
@@ -970,23 +986,15 @@ function readJson(key) {
 }
 
 async function readSession() {
-  const data = readJson(SESSION_KEY);
-  if (!data || data.id !== ADMIN_ID || typeof data.exp !== "number" || data.exp < Date.now() || typeof data.token !== "string") {
-    try { sessionStorage.removeItem(SESSION_KEY); } catch (error) { /* ignore */ }
+  const data = currentAdminSession();
+  if (!data) return false;
+  try {
+    await request("POST", { op: "session", session: data });
+    return true;
+  } catch (error) {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (ignore) { /* ignore */ }
     return false;
   }
-  const expected = await sha256(data.id + "|" + data.exp + "|" + ADMIN_PASSWORD_SHA256);
-  if (!safeEqual(expected, data.token)) {
-    sessionStorage.removeItem(SESSION_KEY);
-    return false;
-  }
-  return true;
-}
-
-async function issueSession() {
-  const exp = Date.now() + SESSION_TTL;
-  const token = await sha256(ADMIN_ID + "|" + exp + "|" + ADMIN_PASSWORD_SHA256);
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id: ADMIN_ID, exp: exp, token: token }));
 }
 
 function loginLockRemaining() {
@@ -1119,9 +1127,8 @@ async function submitLogin(event) {
   const captcha = document.getElementById("login-captcha").value.trim();
   loginBusy = true;
   try {
-    const hash = await sha256(password);
     const captchaOk = captcha !== "" && Number(captcha) === loginSum;
-    if (!(id === ADMIN_ID && safeEqual(hash, ADMIN_PASSWORD_SHA256) && captchaOk)) {
+    if (!captchaOk) {
       registerLoginFailure();
       document.getElementById("login-password").value = "";
       fillCaptcha();
@@ -1129,15 +1136,21 @@ async function submitLogin(event) {
       toast("아이디, 비밀번호 또는 덧셈 결과를 다시 확인해 주세요.");
       return;
     }
+    const doc = await request("POST", { op: "login", id: id, password: password });
+    if (!doc.admin) throw new Error("shape");
     try { sessionStorage.removeItem(LOGIN_LOCK_KEY); } catch (error) { /* ignore */ }
-    await issueSession();
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(doc.admin));
     state.admin = true;
     document.getElementById("login-password").value = "";
     showEditor(true);
     paintEditor();
     render();
   } catch (error) {
-    toast("이 페이지는 https 또는 localhost에서 열어 주세요.");
+    registerLoginFailure();
+    document.getElementById("login-password").value = "";
+    fillCaptcha();
+    document.getElementById("login-captcha").value = "";
+    toast("아이디, 비밀번호 또는 덧셈 결과를 다시 확인해 주세요.");
   } finally {
     loginBusy = false;
   }

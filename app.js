@@ -1,8 +1,5 @@
 "use strict";
 
-const ADMIN_ID = "ohzbell";
-const ADMIN_PASSWORD_SHA256 = "467da2f448515085ff6bf87ff1971d917f7b797397326a2101f67130cfc69dca";
-const SESSION_TTL = 8 * 60 * 60 * 1000;
 const RATE_MS = 5000;
 const LOGIN_LOCK_MS = 30000;
 const LOGIN_FAIL_LIMIT = 5;
@@ -163,26 +160,23 @@ function safeEqual(a, b) {
   return diff === 0;
 }
 
-async function issueSession() {
-  const exp = Date.now() + SESSION_TTL;
-  const token = await sha256(ADMIN_ID + "|" + exp + "|" + ADMIN_PASSWORD_SHA256);
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id: ADMIN_ID, exp: exp, token: token }));
+function currentAdminSession() {
+  const data = readSessionStore(SESSION_KEY);
+  if (!data || typeof data.id !== "string" || typeof data.exp !== "number" || data.exp < Date.now() || typeof data.token !== "string") {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (error) { /* ignore */ }
+    return null;
+  }
+  return data;
 }
 
 async function readSession() {
-  const data = readSessionStore(SESSION_KEY);
-  if (!data || data.id !== ADMIN_ID || typeof data.exp !== "number" || data.exp < Date.now() || typeof data.token !== "string") {
-    try { sessionStorage.removeItem(SESSION_KEY); } catch (error) { /* ignore */ }
-    return false;
-  }
+  const data = currentAdminSession();
+  if (!data || !answerStore.endpoint) return false;
   try {
-    const expected = await sha256(data.id + "|" + data.exp + "|" + ADMIN_PASSWORD_SHA256);
-    if (!safeEqual(expected, data.token)) {
-      sessionStorage.removeItem(SESSION_KEY);
-      return false;
-    }
+    await boardRequest("POST", { op: "session", session: data });
     return true;
   } catch (error) {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (ignore) { /* ignore */ }
     return false;
   }
 }
@@ -289,7 +283,7 @@ function answeredCount(area) {
   return visibleQuestions(area).filter((question) => getAnswer(question.id, state.authorId)).length;
 }
 
-let answerStore = { endpoint: "", key: "" };
+let answerStore = { endpoint: "", base: "" };
 let syncing = false;
 let remoteReady = false;
 let autosaveTimer = 0;
@@ -359,14 +353,16 @@ function enqueueAuthor(authorId, job) {
 }
 
 async function boardRequest(method, body) {
+  const payload = body && typeof body === "object" ? Object.assign({}, body) : body;
+  if (payload && typeof payload === "object" && payload.op && payload.op !== "login" && payload.op !== "put") {
+    const session = currentAdminSession();
+    if (session) payload.session = session;
+  }
   const response = await fetch(answerStore.endpoint, {
     method: method,
     cache: "no-store",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Board-Key": answerStore.key
-    },
-    body: method === "GET" ? undefined : JSON.stringify(body)
+    headers: method === "GET" ? undefined : { "Content-Type": "application/json" },
+    body: method === "GET" ? undefined : JSON.stringify(payload)
   });
   let data = null;
   try { data = await response.json(); } catch (error) { data = null; }
@@ -550,13 +546,15 @@ async function loadData() {
 
   let storeFile = null;
   try { storeFile = await fetchJson("data/store.json"); } catch (error) { storeFile = null; }
-  if (!storeFile || typeof storeFile.endpoint !== "string" || !/^https:\/\/sis\.athenatov\.com\/[a-z0-9]+\/sync\.php$/.test(storeFile.endpoint)) {
+  let endpoint = "";
+  if (storeFile && typeof storeFile.base === "string" && /^https:\/\/sis\.athenatov\.com\/[a-z0-9]+$/.test(storeFile.base.replace(/\/$/, ""))) {
+    endpoint = storeFile.base.replace(/\/$/, "") + "/sync.php";
+  } else if (storeFile && typeof storeFile.endpoint === "string" && /^https:\/\/sis\.athenatov\.com\/[a-z0-9]+\/sync\.php$/.test(storeFile.endpoint)) {
+    endpoint = storeFile.endpoint;
+  } else {
     throw new Error("data/store.json의 저장소 주소를 확인해 주세요.");
   }
-  if (typeof storeFile.key !== "string" || !/^[A-Za-z0-9]{32,128}$/.test(storeFile.key)) {
-    throw new Error("data/store.json의 저장소 키를 확인해 주세요.");
-  }
-  answerStore = storeFile;
+  answerStore = { endpoint: endpoint, base: String(storeFile.base || endpoint.replace(/\/sync\.php$/, "")) };
   state.answers = mergeAnswers(answersFile.answers || {}, {});
   state.areaId = state.areas[0].id;
   const storedAuthor = readRaw(STORAGE.author) || "";
@@ -1078,10 +1076,8 @@ async function submitLogin(event) {
   const captcha = document.getElementById("login-captcha").value.trim();
   loginBusy = true;
   try {
-    const hash = await sha256(password);
     const captchaOk = captcha !== "" && Number(captcha) === loginSum;
-    const ok = id === ADMIN_ID && safeEqual(hash, ADMIN_PASSWORD_SHA256) && captchaOk;
-    if (!ok) {
+    if (!captchaOk) {
       registerLoginFailure();
       document.getElementById("login-password").value = "";
       fillLoginCaptcha();
@@ -1089,8 +1085,10 @@ async function submitLogin(event) {
       toast("아이디, 비밀번호 또는 덧셈 결과를 다시 확인해 주세요.");
       return;
     }
+    const data = await boardRequest("POST", { op: "login", id: id, password: password });
+    if (!data.admin) throw new Error("shape");
     try { sessionStorage.removeItem(LOGIN_LOCK_KEY); } catch (error) { /* ignore */ }
-    await issueSession();
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(data.admin));
     state.isAdmin = true;
     document.getElementById("login-password").value = "";
     closeModal("login-modal");
@@ -1098,7 +1096,11 @@ async function submitLogin(event) {
     renderBoard();
     openAdmin();
   } catch (error) {
-    toast("이 페이지는 https 또는 localhost에서 열어 주세요.");
+    registerLoginFailure();
+    document.getElementById("login-password").value = "";
+    fillLoginCaptcha();
+    document.getElementById("login-captcha").value = "";
+    toast(error.message || "아이디, 비밀번호 또는 덧셈 결과를 다시 확인해 주세요.");
   } finally {
     loginBusy = false;
   }

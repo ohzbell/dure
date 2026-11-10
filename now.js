@@ -1,7 +1,5 @@
 "use strict";
 
-const ADMIN_ID = "ohzbell";
-const ADMIN_PASSWORD_SHA256 = "467da2f448515085ff6bf87ff1971d917f7b797397326a2101f67130cfc69dca";
 const SESSION_TTL = 8 * 60 * 60 * 1000;
 const LOGIN_LOCK_MS = 30000;
 const LOGIN_FAIL_LIMIT = 5;
@@ -360,22 +358,40 @@ async function loadStore() {
   const response = await fetch("data/store.json", { cache: "no-store", signal: timeoutSignal(2500) });
   if (!response.ok) throw new Error("store");
   const store = await response.json();
-  if (!store.endpoint || !store.key) throw new Error("store");
-  state.endpoint = String(store.endpoint).replace(/[^/]+$/, "live.php");
-  state.key = store.key;
+  if (store.base && /^https:\/\/sis\.athenatov\.com\/[a-z0-9]+\/?$/.test(String(store.base))) {
+    state.endpoint = String(store.base).replace(/\/$/, "") + "/live.php";
+  } else if (store.endpoint) {
+    state.endpoint = String(store.endpoint).replace(/[^/]+$/, "live.php");
+  } else {
+    throw new Error("store");
+  }
+}
+
+function currentAdminSession() {
+  const data = readJson(SESSION_KEY);
+  if (!data || typeof data.id !== "string" || typeof data.exp !== "number" || data.exp < Date.now() || typeof data.token !== "string") {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (error) { /* ignore */ }
+    return null;
+  }
+  return data;
 }
 
 async function request(method, body) {
   if (!state.endpoint) await loadStore();
+  const payload = body && typeof body === "object" ? Object.assign({}, body) : body;
+  if (payload && typeof payload === "object" && payload.op && payload.op !== "login") {
+    const session = currentAdminSession();
+    if (session && !payload.session) payload.session = session;
+  }
   const options = {
     method: method,
     cache: "no-store",
-    signal: timeoutSignal(body && body.op === "cue" ? 20000 : 8000),
-    headers: { "X-Board-Key": state.key }
+    signal: timeoutSignal(payload && payload.op === "cue" ? 20000 : 8000),
+    headers: {}
   };
-  if (body) {
+  if (payload) {
     options.headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(body);
+    options.body = JSON.stringify(payload);
   }
   const response = await fetch(state.endpoint, options);
   if (!response.ok) {
@@ -390,7 +406,7 @@ async function request(method, body) {
   }
   const doc = await response.json();
   if (!doc || doc.ok !== true) throw new Error("shape");
-  if (body && (body.op === "login" || body.op === "session" || body.op === "accounts")) return doc;
+  if (payload && (payload.op === "login" || payload.op === "session" || payload.op === "accounts")) return doc;
   if (!Array.isArray(doc.videos) || !doc.pages) throw new Error("shape");
   return doc;
 }
@@ -591,28 +607,28 @@ function flushVideoEdits() {
 }
 
 function saveOnLeave() {
-  if (!state.admin || !state.endpoint || !state.key) return;
+  if (!state.admin || !state.endpoint) return;
   flushLiveEdits();
   flushVideoEdits();
   if (!localDirty()) return;
-  const body = JSON.stringify(snapshotDoc());
+  const payload = snapshotDoc();
+  const session = currentAdminSession();
+  if (session) payload.session = session;
+  const body = JSON.stringify(payload);
   if (body.length > 60000) return;
   try {
     fetch(state.endpoint, {
       method: "POST",
       keepalive: true,
-      headers: {
-        "Content-Type": "application/json",
-        "X-Board-Key": state.key
-      },
+      headers: { "Content-Type": "application/json" },
       body: body
     });
   } catch (error) { /* the page is already leaving */ }
 }
 
 function cueSrc() {
-  if (state.doc.cueCustom && state.endpoint && state.key) {
-    return state.endpoint + "?cue=1&k=" + encodeURIComponent(state.key) + "&v=" + encodeURIComponent(state.doc.cueRev || 0);
+  if (state.doc.cueCustom && state.endpoint && state.doc.cueToken) {
+    return state.endpoint + "?cue=1&t=" + encodeURIComponent(state.doc.cueToken) + "&v=" + encodeURIComponent(state.doc.cueRev || 0);
   }
   return "live-beep.wav?v=5";
 }
@@ -3814,12 +3830,6 @@ async function readSession() {
     try { sessionStorage.removeItem(SESSION_KEY); } catch (ignore) { /* ignore */ }
     return false;
   }
-}
-
-async function issueSession() {
-  const exp = Date.now() + SESSION_TTL;
-  const token = await sha256(ADMIN_ID + "|" + exp + "|" + ADMIN_PASSWORD_SHA256);
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id: ADMIN_ID, exp: exp, token: token }));
 }
 
 function loginLockRemaining() {

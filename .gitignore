@@ -3,3 +3,5 @@ Desktop.ini
 .DS_Store
 *.log
 server/
+server/dure_secrets.php
+data/store.local.json
