@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f2f4f6">
+  <title>동탄국제고 입학 준비</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="d.css?v=1">
+</head>
+<body>
+  <div class="hp" aria-hidden="true">
+    <label for="fax_number">Fax</label>
+    <input id="fax_number" name="fax_number" type="text" tabindex="-1" autocomplete="off">
+  </div>
+
+  <div id="login-view" class="login-view">
+    <form id="login-form" class="login-card" autocomplete="on">
+      <p class="eyebrow">DURE · DIG</p>
+      <h1>동탄국제고<br>입학 준비</h1>
+      <p class="lede">가족과 함께 자소서를 쓰고 면접을 준비합니다.</p>
+      <label class="field">아이디
+        <input id="login-id" name="username" maxlength="40" autocomplete="username" required>
+      </label>
+      <label class="field">비밀번호
+        <input id="login-password" name="password" type="password" maxlength="200" autocomplete="current-password" required>
+      </label>
+      <button class="btn btn-primary" type="submit">들어가기</button>
+      <p class="hint" id="login-error" hidden></p>
+    </form>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header class="top">
+      <div>
+        <p class="eyebrow">동탄국제고등학교</p>
+        <h1>입학 준비</h1>
+      </div>
+      <div class="top-meta">
+        <span class="who" id="who"></span>
+        <button type="button" class="btn btn-ghost" id="school-open">학교 소개</button>
+        <button type="button" class="btn btn-ghost" id="logout">나가기</button>
+      </div>
+    </header>
+
+    <p class="deadline">자소서 입력·제출 <strong>2026.12.15(화) ~ 12.16(수) 17:00</strong> · 띄어쓰기 제외 글자수</p>
+    <p class="save-state" id="save-state" role="status"></p>
+
+    <nav class="tabs" role="tablist" aria-label="영역">
+      <button type="button" class="tab is-on" data-tab="essay" role="tab" aria-selected="true">자기소개서</button>
+      <button type="button" class="tab" data-tab="interview" role="tab" aria-selected="false">면접 준비</button>
+    </nav>
+
+    <main id="main"></main>
+  </div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-scrim" id="modal-scrim"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h2 id="modal-title"></h2>
+        <button type="button" class="btn btn-ghost" id="modal-close">닫기</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <p id="toast" class="toast" hidden></p>
+  <script src="d.js?v=1"></script>
+</body>
+</html>
