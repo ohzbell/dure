@@ -382,6 +382,16 @@ function showSchool() {
   openModal(SCHOOL.title, wrap);
 }
 
+function openEssayRead(meta) {
+  const row = state.doc.essays[meta.id] || {};
+  const text = (row.text || "").trim();
+  const n = countChars(text);
+  openModal(meta.title, el("div", { class: "stack" }, [
+    el("p", { class: "read-meta", text: "띄어쓰기 제외 " + n + " / " + meta.limit + " · 읽기 모드" }),
+    el("pre", { class: "read-mode", text: text || "(아직 작성한 내용이 없습니다.)" })
+  ]));
+}
+
 function renderEssayCard(meta) {
   const row = state.doc.essays[meta.id];
   const area = el("textarea", { "aria-label": meta.title, maxlength: "2000" });
@@ -423,12 +433,21 @@ function renderEssayCard(meta) {
   });
   const listBtn = el("button", { type: "button", class: "btn btn-ghost", text: "백업본 보기 (" + (row.backups || []).length + ")" });
   listBtn.addEventListener("click", () => openBackups(meta.id));
+  const readBtn = el("button", {
+    type: "button",
+    class: "btn btn-read",
+    text: "Read",
+    onclick: () => openEssayRead(meta)
+  });
   return el("section", { class: "card stack" }, [
     el("h2", { text: meta.title }),
     el("p", { class: "desc", text: meta.desc }),
     el("div", { class: "essay-grid" }, [
       el("div", {}, [
-        el("p", { class: "section-title", text: "자소서 작성" }),
+        el("div", { class: "section-title-row" }, [
+          el("p", { class: "section-title", text: "자소서 작성" }),
+          readBtn
+        ]),
         area,
         el("div", { class: "count-row" }, [el("span", { text: "띄어쓰기 제외" }), count])
       ]),
@@ -492,9 +511,82 @@ function renderEssay() {
   );
 }
 
+function pencilIcon() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M12 20h9");
+  const path2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path2.setAttribute("d", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z");
+  svg.append(path, path2);
+  return svg;
+}
+
+function openQuestionEdit(item) {
+  const text = el("textarea", { rows: "5", maxlength: "1000", "aria-label": "문항" });
+  text.value = item.text || "";
+  const years = el("input", { maxlength: "40", placeholder: "예: 2024, 유형" });
+  years.value = (item.years || []).join(", ");
+  const save = el("button", { type: "button", class: "btn btn-primary", text: "저장" });
+  const remove = el("button", { type: "button", class: "btn btn-danger", text: "삭제" });
+  save.addEventListener("click", () => {
+    const next = text.value.trim();
+    if (!next) {
+      toast("문항을 입력해 주세요.");
+      return;
+    }
+    item.text = next;
+    item.years = years.value
+      .split(",")
+      .map((part) => part.trim().replace(/년$/, ""))
+      .filter(Boolean);
+    item.updatedAt = new Date().toISOString();
+    closeModal();
+    queueSave(true);
+    render();
+    toast("문항을 저장했습니다.");
+  });
+  remove.addEventListener("click", () => {
+    if (!window.confirm("이 문항을 삭제할까요?")) return;
+    const list = state.doc.interview[state.interviewTab] || [];
+    state.doc.interview[state.interviewTab] = list.filter((row) => row.id !== item.id);
+    closeModal();
+    queueSave(true);
+    render();
+    toast("문항을 삭제했습니다.");
+  });
+  openModal("문항 수정", el("div", { class: "stack" }, [
+    el("p", { class: "section-title", text: "질문" }),
+    text,
+    el("p", { class: "section-title", text: "출제 연도/유형" }),
+    years,
+    el("div", { class: "action-row" }, [save, remove])
+  ]));
+}
+
+function maybeShowNavHint(nav, hint) {
+  const wide = window.matchMedia("(max-width: 859px)").matches;
+  if (!wide || !nav || !hint) return;
+  if (nav.scrollWidth <= nav.clientWidth + 8) return;
+  hint.classList.remove("is-show");
+  void hint.offsetWidth;
+  hint.classList.add("is-show");
+  window.setTimeout(() => hint.classList.remove("is-show"), 2600);
+}
+
 function renderInterview() {
   const main = document.getElementById("main");
   const nav = el("div", { class: "interview-nav" });
+  const hint = el("div", { class: "interview-nav-hint", text: "더보기 →", "aria-hidden": "true" });
+  const navWrap = el("div", { class: "interview-nav-wrap" }, [nav, hint]);
   INTERVIEW_TABS.forEach((tab) => {
     const chip = el("button", {
       type: "button",
@@ -508,7 +600,7 @@ function renderInterview() {
     nav.append(chip);
   });
   const list = state.doc.interview[state.interviewTab] || [];
-  const stack = el("div", { class: "stack" }, [nav]);
+  const stack = el("div", { class: "stack" }, [navWrap]);
   list.forEach((item, index) => {
     const area = el("textarea", { rows: "5", maxlength: "8000", "aria-label": "답변" });
     area.value = item.answer || "";
@@ -523,8 +615,18 @@ function renderInterview() {
       pills.append(el("span", { class: "pill", text: label }));
     });
     if (!(item.years || []).length) pills.append(el("span", { class: "pill is-soft", text: "연습" }));
+    const edit = el("button", {
+      type: "button",
+      class: "btn btn-icon",
+      "aria-label": "문항 수정",
+      title: "문항 수정",
+      onclick: () => openQuestionEdit(item)
+    }, [pencilIcon()]);
     stack.append(el("article", { class: "q-card" }, [
-      el("h3", { text: (index + 1) + ". " + item.text }),
+      el("div", { class: "q-head" }, [
+        el("h3", { text: (index + 1) + ". " + item.text }),
+        edit
+      ]),
       pills,
       area
     ]));
@@ -558,6 +660,7 @@ function renderInterview() {
     addBtn
   ]));
   main.replaceChildren(stack);
+  window.requestAnimationFrame(() => maybeShowNavHint(nav, hint));
 }
 
 function render() {
