@@ -46,8 +46,13 @@ body {
   display: none !important;
 }
 
-.login-card, .app {
-  width: min(920px, 100%);
+.login-card {
+  width: min(420px, 100%);
+  margin: 0 auto;
+}
+
+.app {
+  width: min(1680px, 100%);
   margin: 0 auto;
 }
 
@@ -153,8 +158,9 @@ input, textarea {
 
 textarea {
   resize: vertical;
-  min-height: 208px;
-  line-height: 1.65;
+  min-height: 240px;
+  line-height: 1.7;
+  font-size: 16px;
 }
 
 input:focus, textarea:focus {
@@ -205,11 +211,121 @@ input:focus, textarea:focus {
 
 .app {
   display: block;
-  padding: 20px 16px calc(40px + var(--safe));
+  padding: 16px 12px calc(28px + var(--safe));
 }
 
 .app[hidden] {
   display: none !important;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  gap: 10px;
+  align-items: start;
+}
+
+.workspace.is-drawer-open {
+  grid-template-columns: minmax(0, 1fr) 56px minmax(280px, 360px);
+}
+
+.workspace-main {
+  min-width: 0;
+}
+
+.guide-rail {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.rail-btn {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+
+.rail-btn.is-on,
+.rail-btn:hover {
+  background: var(--blue-soft);
+  border-color: #d6e8ff;
+  color: var(--blue);
+}
+
+.guide-drawer {
+  position: sticky;
+  top: 12px;
+  height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.guide-drawer[hidden] {
+  display: none !important;
+}
+
+.guide-drawer-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+
+.guide-drawer-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.guide-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.btn-save {
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--blue);
+  color: #fff;
+  border-radius: 12px;
+  font-weight: 800;
+}
+
+.btn-save.is-busy {
+  opacity: 0.7;
+}
+
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .top {
@@ -245,15 +361,20 @@ input:focus, textarea:focus {
 }
 
 .deadline {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 13px;
 }
 
 .save-state {
   min-height: 20px;
-  margin: 0 0 16px;
+  margin: 0;
   font-size: 13px;
+  font-weight: 700;
 }
+
+.save-state.is-ok { color: var(--green); }
+.save-state.is-warn { color: #c97a00; }
+.save-state.is-err { color: var(--red); }
 
 .tabs {
   display: grid;
@@ -338,7 +459,7 @@ input:focus, textarea:focus {
 .count-row .ok { color: var(--green); }
 
 .ideas {
-  min-height: 143px;
+  min-height: 180px;
   background: #fafbfc;
 }
 
@@ -711,11 +832,47 @@ input:focus, textarea:focus {
   display: none !important;
 }
 
+@media (max-width: 859px) {
+  .workspace,
+  .workspace.is-drawer-open {
+    grid-template-columns: 1fr;
+  }
+  .guide-rail {
+    position: fixed;
+    right: 8px;
+    top: 42%;
+    transform: translateY(-50%);
+    z-index: 30;
+  }
+  .guide-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(92vw, 380px);
+    height: 100dvh;
+    max-height: 100dvh;
+    z-index: 36;
+    border-radius: 18px 0 0 18px;
+  }
+}
+
 @media (min-width: 860px) {
-  .app { padding-top: 28px; }
+  .app {
+    width: 90vw;
+    max-width: 1800px;
+    padding: 24px 0 48px;
+  }
   #main,
   .stack {
     gap: 24px;
+  }
+  textarea {
+    min-height: 340px;
+    font-size: 17px;
+  }
+  .ideas {
+    min-height: 260px;
   }
   .modal {
     place-items: center;
@@ -739,8 +896,8 @@ input:focus, textarea:focus {
   }
   .essay-grid {
     display: grid;
-    grid-template-columns: 1.4fr 0.9fr;
-    gap: 12px;
+    grid-template-columns: minmax(0, 1.85fr) minmax(220px, 0.8fr);
+    gap: 16px;
   }
   .essay-grid .ideas-wrap { margin-top: 0; }
 }

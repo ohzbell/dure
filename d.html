@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f2f4f6">
   <title>동탄국제고 입학 준비</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="d.css?v=12">
+  <link rel="stylesheet" href="d.css?v=13">
 </head>
 <body>
   <div class="hp" aria-hidden="true">
@@ -45,44 +45,59 @@
   </div>
 
   <div id="app" class="app" hidden>
-    <header class="top">
-      <div>
-        <p class="eyebrow">동탄국제고등학교</p>
-        <h1>입학 준비</h1>
+    <div class="workspace">
+      <div class="workspace-main">
+        <header class="top">
+          <div>
+            <p class="eyebrow">동탄국제고등학교</p>
+            <h1>입학 준비</h1>
+          </div>
+          <div class="top-meta">
+            <button type="button" class="btn btn-save" id="save-now">저장</button>
+            <button type="button" class="btn btn-icon-top" id="info-open" aria-label="정보" title="정보">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 0 1 2-2z"></path>
+                <path d="M9 9h6M9 13h6"></path>
+              </svg>
+            </button>
+            <button type="button" class="btn btn-icon-top" id="logout" aria-label="로그아웃" title="로그아웃">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"></path>
+                <path d="M15 16l4-4-4-4"></path>
+                <path d="M19 12H9"></path>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="status-row">
+          <p class="deadline">자소서 제출일: <strong>2026.12.15(화) ~ 12.16(수) 17:00</strong></p>
+          <p class="save-state" id="save-state" role="status"></p>
+        </div>
+
+        <nav class="tabs" role="tablist" aria-label="영역">
+          <button type="button" class="tab is-on" data-tab="essay" role="tab" aria-selected="true">자기소개서</button>
+          <button type="button" class="tab" data-tab="interview" role="tab" aria-selected="false">면접 준비</button>
+        </nav>
+
+        <main id="main"></main>
       </div>
-      <div class="top-meta">
-        <button type="button" class="btn btn-icon-top" id="school-open" aria-label="소개" title="소개">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 10.5 12 4l9 6.5"></path>
-            <path d="M5 9.5V19h14V9.5"></path>
-            <path d="M9 19v-5h6v5"></path>
-          </svg>
-        </button>
-        <button type="button" class="btn btn-icon-top" id="info-open" aria-label="정보" title="정보">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 0 1 2-2z"></path>
-            <path d="M9 9h6M9 13h6"></path>
-          </svg>
-        </button>
-        <button type="button" class="btn btn-icon-top" id="logout" aria-label="로그아웃" title="로그아웃">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10 17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"></path>
-            <path d="M15 16l4-4-4-4"></path>
-            <path d="M19 12H9"></path>
-          </svg>
-        </button>
-      </div>
-    </header>
 
-    <p class="deadline">자소서 제출일: <strong>2026.12.15(화) ~ 12.16(수) 17:00</strong></p>
-    <p class="save-state" id="save-state" role="status"></p>
+      <aside class="guide-rail" aria-label="안내">
+        <button type="button" class="rail-btn" data-drawer="strategy" title="작성 전략">전략</button>
+        <button type="button" class="rail-btn" data-drawer="caution" title="주의사항">주의</button>
+        <button type="button" class="rail-btn" data-drawer="evaluation" title="평가 방법">평가</button>
+        <button type="button" class="rail-btn" data-drawer="school" title="학교 소개" id="school-open">소개</button>
+      </aside>
 
-    <nav class="tabs" role="tablist" aria-label="영역">
-      <button type="button" class="tab is-on" data-tab="essay" role="tab" aria-selected="true">자기소개서</button>
-      <button type="button" class="tab" data-tab="interview" role="tab" aria-selected="false">면접 준비</button>
-    </nav>
-
-    <main id="main"></main>
+      <aside class="guide-drawer" id="guide-drawer" hidden>
+        <div class="guide-drawer-head">
+          <h2 id="guide-drawer-title"></h2>
+          <button type="button" class="btn btn-ghost" id="guide-drawer-close">닫기</button>
+        </div>
+        <div class="guide-drawer-body" id="guide-drawer-body"></div>
+      </aside>
+    </div>
   </div>
 
   <div id="modal" class="modal" hidden>
@@ -98,6 +113,6 @@
   </div>
 
   <p id="toast" class="toast" hidden></p>
-  <script src="d.js?v=12"></script>
+  <script src="d.js?v=13"></script>
 </body>
 </html>

@@ -419,8 +419,20 @@ function toast(message) {
   toastTimer = window.setTimeout(() => { node.hidden = true; }, 2800);
 }
 
-function setSaveState(text) {
-  document.getElementById("save-state").textContent = text || "";
+function setSaveState(text, kind) {
+  const node = document.getElementById("save-state");
+  if (!node) return;
+  node.textContent = text || "";
+  node.classList.remove("is-ok", "is-warn", "is-err");
+  if (kind) node.classList.add("is-" + kind);
+}
+
+function contentStamp(payload) {
+  return JSON.stringify({
+    essays: payload.essays,
+    interview: payload.interview,
+    posts: payload.posts
+  });
 }
 
 function countChars(text) {
@@ -555,38 +567,73 @@ function snapshot() {
     essays: JSON.parse(JSON.stringify(state.doc.essays)),
     interview: JSON.parse(JSON.stringify(state.doc.interview)),
     posts: JSON.parse(JSON.stringify(state.doc.posts || [])),
-    updatedAt: state.doc.updatedAt || new Date().toISOString()
+    updatedAt: new Date().toISOString()
   };
 }
 
 function queueSave(manual) {
   window.clearTimeout(saveTimer);
   state.dirty = true;
-  setSaveState(manual ? "저장 중…" : "입력 중… 잠시 후 자동 저장");
-  saveTimer = window.setTimeout(() => { flushSave(); }, manual ? 0 : 700);
+  setSaveState(manual ? "저장 중…" : "입력 중… 잠시 후 자동 저장", "warn");
+  saveTimer = window.setTimeout(() => { flushSave(!!manual); }, manual ? 0 : 900);
 }
 
-async function flushSave() {
-  if (!state.session) return;
+async function flushSave(manual) {
+  if (!state.session) return Promise.resolve();
   window.clearTimeout(saveTimer);
-  const payload = snapshot();
-  state.saving = true;
-  setSaveState("저장 중…");
-  saveChain = saveChain.then(async () => {
+  const btn = document.getElementById("save-now");
+  const run = async () => {
+    if (!state.session) return;
+    const payload = snapshot();
+    const stamp = contentStamp(payload);
+    state.saving = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add("is-busy");
+      btn.textContent = "저장 중…";
+    }
+    setSaveState(manual ? "저장 중…" : "자동 저장 중…", "warn");
     try {
       const doc = await api(payload);
-      applyDoc(doc);
-      state.dirty = false;
-      state.lastSaved = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      setSaveState("저장됨 · " + state.lastSaved);
-      state.saving = false;
+      const nowStamp = contentStamp(snapshot());
+      if (stamp === nowStamp) {
+        state.dirty = false;
+        state.doc.updatedAt = doc.updatedAt || payload.updatedAt || "";
+        state.lastSaved = new Date().toLocaleTimeString("ko-KR", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        setSaveState("저장됨 · " + state.lastSaved, "ok");
+        if (manual) toast("저장했습니다.");
+      } else {
+        state.dirty = true;
+        setSaveState("추가 입력 반영 중…", "warn");
+        window.clearTimeout(saveTimer);
+        saveTimer = window.setTimeout(() => { flushSave(false); }, 400);
+      }
     } catch (error) {
-      state.saving = false;
-      setSaveState("저장하지 못했습니다. 다시 시도해 주세요.");
+      state.dirty = true;
+      setSaveState("저장 실패 · 저장 버튼을 다시 눌러 주세요", "err");
+      if (manual) toast(error.message || "저장하지 못했습니다.");
       if (error.status === 401) logout(true);
+    } finally {
+      state.saving = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove("is-busy");
+        btn.textContent = "저장";
+      }
     }
-  });
+  };
+  saveChain = saveChain.then(run, run);
   return saveChain;
+}
+
+async function manualSave() {
+  window.clearTimeout(saveTimer);
+  state.dirty = true;
+  await flushSave(true);
 }
 
 function openModal(title, bodyNode, footerNode) {
@@ -623,12 +670,46 @@ function guideBody(guide) {
   return wrap;
 }
 
-function infoButtons() {
-  return el("div", { class: "tool-row" }, [
-    el("button", { type: "button", class: "btn btn-blue", text: "작성 전략", onclick: () => openModal(STRATEGY.title, guideBody(STRATEGY)) }),
-    el("button", { type: "button", class: "btn btn-blue", text: "주의사항", onclick: () => openModal(CAUTIONS.title, guideBody(CAUTIONS)) }),
-    el("button", { type: "button", class: "btn btn-blue", text: "평가 방법", onclick: () => openModal(EVALUATION.title, guideBody(EVALUATION)) })
-  ]);
+const GUIDE_MAP = {
+  strategy: STRATEGY,
+  caution: CAUTIONS,
+  evaluation: EVALUATION
+};
+
+function openGuideDrawer(key) {
+  const drawer = document.getElementById("guide-drawer");
+  const workspace = document.querySelector(".workspace");
+  const title = document.getElementById("guide-drawer-title");
+  const body = document.getElementById("guide-drawer-body");
+  document.querySelectorAll(".rail-btn").forEach((btn) => {
+    btn.classList.toggle("is-on", btn.getAttribute("data-drawer") === key);
+  });
+  if (key === "school") {
+    title.textContent = SCHOOL.title;
+    body.replaceChildren();
+    SCHOOL.blocks.forEach((block) => {
+      body.append(el("section", { class: "school-block" }, [
+        el("h3", { text: block.title }),
+        el("div", { html: block.html })
+      ]));
+    });
+  } else {
+    const guide = GUIDE_MAP[key];
+    if (!guide) return;
+    title.textContent = guide.title;
+    body.replaceChildren(guideBody(guide));
+  }
+  drawer.hidden = false;
+  if (workspace) workspace.classList.add("is-drawer-open");
+  body.scrollTop = 0;
+}
+
+function closeGuideDrawer() {
+  const drawer = document.getElementById("guide-drawer");
+  const workspace = document.querySelector(".workspace");
+  drawer.hidden = true;
+  if (workspace) workspace.classList.remove("is-drawer-open");
+  document.querySelectorAll(".rail-btn").forEach((btn) => btn.classList.remove("is-on"));
 }
 
 function sortedPosts() {
@@ -753,14 +834,7 @@ function openInfoEditor(post) {
 }
 
 function showSchool() {
-  const wrap = el("div", { class: "stack" });
-  SCHOOL.blocks.forEach((block) => {
-    wrap.append(el("section", { class: "school-block" }, [
-      el("h3", { text: block.title }),
-      el("div", { html: block.html })
-    ]));
-  });
-  openModal(SCHOOL.title, wrap);
+  openGuideDrawer("school");
 }
 
 function openEssayRead(meta) {
@@ -914,10 +988,7 @@ function openBackups(essayId) {
 
 function renderEssay() {
   const main = document.getElementById("main");
-  main.replaceChildren(
-    infoButtons(),
-    ...ESSAYS.map(renderEssayCard)
-  );
+  main.replaceChildren(...ESSAYS.map(renderEssayCard));
 }
 
 function pencilIcon() {
@@ -1180,8 +1251,18 @@ function bind() {
     submitLogin(event);
   });
   document.getElementById("logout").addEventListener("click", () => logout(false));
-  document.getElementById("school-open").addEventListener("click", showSchool);
+  document.getElementById("save-now").addEventListener("click", () => { manualSave(); });
   document.getElementById("info-open").addEventListener("click", openInfoBoard);
+  document.getElementById("guide-drawer-close").addEventListener("click", closeGuideDrawer);
+  document.querySelectorAll(".rail-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-drawer");
+      const drawer = document.getElementById("guide-drawer");
+      const active = !drawer.hidden && btn.classList.contains("is-on");
+      if (active) closeGuideDrawer();
+      else openGuideDrawer(key);
+    });
+  });
   document.getElementById("modal-close").addEventListener("click", closeModal);
   document.getElementById("modal-scrim").addEventListener("click", closeModal);
   document.querySelectorAll(".tab").forEach((tab) => {
@@ -1190,10 +1271,13 @@ function bind() {
       render();
     });
   });
-  window.addEventListener("pagehide", () => { if (state.dirty) flushSave(); });
+  window.addEventListener("pagehide", () => { if (state.dirty) flushSave(true); });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden" && state.dirty) flushSave();
+    if (document.visibilityState === "hidden" && state.dirty) flushSave(true);
   });
+  window.setInterval(() => {
+    if (state.session && state.dirty && !state.saving) flushSave(false);
+  }, 15000);
 }
 
 async function boot() {
