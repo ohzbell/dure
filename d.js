@@ -847,7 +847,7 @@ async function enterApp(session) {
   try {
     const doc = await api({ op: "get", session: session });
     applyDoc(doc);
-    setSaveState("준비됨");
+    setSaveState("DB 연결됨");
     render();
   } catch (error) {
     showApp(false);
