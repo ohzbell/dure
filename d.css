@@ -93,6 +93,37 @@ input, textarea {
   padding: 14px 14px;
 }
 
+.password-wrap {
+  position: relative;
+  margin: 0 0 14px;
+}
+
+.password-wrap input {
+  padding-right: 48px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.password-toggle:hover,
+.password-toggle[aria-pressed="true"] {
+  color: var(--ink);
+  background: #f2f4f6;
+}
+
 textarea {
   resize: vertical;
   min-height: 160px;

@@ -594,11 +594,27 @@ function logout(expired) {
   if (expired) toast("다시 로그인해 주세요.");
 }
 
+function bindPasswordToggle() {
+  const input = document.getElementById("login-password");
+  const toggle = document.getElementById("password-toggle");
+  if (!input || !toggle) return;
+  toggle.addEventListener("click", () => {
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    toggle.setAttribute("aria-pressed", show ? "true" : "false");
+    toggle.setAttribute("aria-label", show ? "비밀번호 숨기기" : "비밀번호 보기");
+    toggle.title = show ? "비밀번호 숨기기" : "비밀번호 보기";
+    toggle.querySelector(".eye-on").hidden = show;
+    toggle.querySelector(".eye-off").hidden = !show;
+    input.focus();
+  });
+}
+
 async function submitLogin(event) {
   event.preventDefault();
   const error = document.getElementById("login-error");
   error.hidden = true;
-  const id = document.getElementById("login-id").value.trim();
+  const id = document.getElementById("login-id").value.trim().toLowerCase();
   const password = document.getElementById("login-password").value;
   try {
     if (!state.endpoint) await loadStore();
@@ -612,6 +628,7 @@ async function submitLogin(event) {
 }
 
 function bind() {
+  bindPasswordToggle();
   document.getElementById("login-form").addEventListener("submit", submitLogin);
   document.getElementById("logout").addEventListener("click", () => logout(false));
   document.getElementById("school-open").addEventListener("click", showSchool);
