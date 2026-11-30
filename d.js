@@ -572,8 +572,14 @@ function render() {
 }
 
 function showApp(show) {
-  document.getElementById("login-view").hidden = show;
-  document.getElementById("app").hidden = !show;
+  const login = document.getElementById("login-view");
+  const app = document.getElementById("app");
+  login.hidden = !!show;
+  app.hidden = !show;
+  document.body.classList.toggle("is-app", !!show);
+  if (show) {
+    window.scrollTo(0, 0);
+  }
 }
 
 async function enterApp(session) {
