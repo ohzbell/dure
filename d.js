@@ -601,11 +601,10 @@ function bindPasswordToggle() {
   toggle.addEventListener("click", () => {
     const show = input.type === "password";
     input.type = show ? "text" : "password";
+    toggle.classList.toggle("is-visible", show);
     toggle.setAttribute("aria-pressed", show ? "true" : "false");
     toggle.setAttribute("aria-label", show ? "비밀번호 숨기기" : "비밀번호 보기");
     toggle.title = show ? "비밀번호 숨기기" : "비밀번호 보기";
-    toggle.querySelector(".eye-on").hidden = show;
-    toggle.querySelector(".eye-off").hidden = !show;
     input.focus();
   });
 }

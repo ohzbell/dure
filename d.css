@@ -113,13 +113,26 @@ input, textarea {
   border-radius: 10px;
   background: transparent;
   color: var(--muted);
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
 }
 
+.password-toggle .eye-hide {
+  display: none;
+}
+
+.password-toggle.is-visible .eye-show {
+  display: none;
+}
+
+.password-toggle.is-visible .eye-hide {
+  display: block;
+}
+
 .password-toggle:hover,
-.password-toggle[aria-pressed="true"] {
+.password-toggle.is-visible {
   color: var(--ink);
   background: #f2f4f6;
 }
