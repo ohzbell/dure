@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f2f4f6">
   <title>동탄국제고 입학 준비</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="d.css?v=13">
+  <link rel="stylesheet" href="d.css?v=14">
 </head>
 <body>
   <div class="hp" aria-hidden="true">
@@ -53,8 +53,8 @@
             <h1>입학 준비</h1>
           </div>
           <div class="top-meta">
-            <button type="button" class="btn btn-save" id="save-now">저장</button>
-            <button type="button" class="btn btn-icon-top" id="info-open" aria-label="정보" title="정보">
+            <button type="button" class="btn btn-save mobile-only-ctrl" id="save-now" data-save-btn>저장</button>
+            <button type="button" class="btn btn-icon-top mobile-only-ctrl" id="info-open" data-info-btn aria-label="정보" title="정보">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M7 4h10a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2V6a2 2 0 0 1 2-2z"></path>
                 <path d="M9 9h6M9 13h6"></path>
@@ -72,7 +72,7 @@
 
         <div class="status-row">
           <p class="deadline">자소서 제출일: <strong>2026.12.15(화) ~ 12.16(수) 17:00</strong></p>
-          <p class="save-state" id="save-state" role="status"></p>
+          <p class="save-state mobile-only-ctrl" id="save-state" data-save-state role="status"></p>
         </div>
 
         <nav class="tabs" role="tablist" aria-label="영역">
@@ -88,6 +88,11 @@
         <button type="button" class="rail-btn" data-drawer="caution" title="주의사항">주의</button>
         <button type="button" class="rail-btn" data-drawer="evaluation" title="평가 방법">평가</button>
         <button type="button" class="rail-btn" data-drawer="school" title="학교 소개" id="school-open">소개</button>
+        <div class="rail-tools desktop-only-ctrl" aria-label="저장·정보">
+          <p class="save-state rail-save-state" data-save-state role="status" title="저장 상태"></p>
+          <button type="button" class="rail-btn rail-info" data-info-btn aria-label="정보" title="정보">정보</button>
+          <button type="button" class="rail-btn rail-save btn-save" data-save-btn title="저장">저장</button>
+        </div>
       </aside>
 
       <aside class="guide-drawer" id="guide-drawer" hidden>
@@ -113,6 +118,6 @@
   </div>
 
   <p id="toast" class="toast" hidden></p>
-  <script src="d.js?v=13"></script>
+  <script src="d.js?v=14"></script>
 </body>
 </html>

@@ -262,6 +262,55 @@ input:focus, textarea:focus {
   color: var(--blue);
 }
 
+.desktop-only-ctrl {
+  display: none;
+}
+
+.rail-tools {
+  display: none;
+  gap: 8px;
+  justify-items: center;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.rail-save-state {
+  width: 52px;
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+
+.rail-save {
+  width: 52px;
+  height: 52px;
+  min-height: 52px;
+  padding: 0;
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+  border-radius: 14px;
+}
+
+.rail-save:hover,
+.rail-save.is-busy {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
 .guide-drawer {
   position: sticky;
   top: 12px;
@@ -868,11 +917,18 @@ input:focus, textarea:focus {
     gap: 24px;
   }
   textarea {
-    min-height: 340px;
+    min-height: 374px;
     font-size: 17px;
   }
   .ideas {
-    min-height: 260px;
+    min-height: 286px;
+  }
+  .mobile-only-ctrl {
+    display: none !important;
+  }
+  .desktop-only-ctrl,
+  .rail-tools {
+    display: grid;
   }
   .modal {
     place-items: center;

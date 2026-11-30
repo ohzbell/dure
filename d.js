@@ -420,11 +420,19 @@ function toast(message) {
 }
 
 function setSaveState(text, kind) {
-  const node = document.getElementById("save-state");
-  if (!node) return;
-  node.textContent = text || "";
-  node.classList.remove("is-ok", "is-warn", "is-err");
-  if (kind) node.classList.add("is-" + kind);
+  document.querySelectorAll("[data-save-state]").forEach((node) => {
+    node.textContent = text || "";
+    node.classList.remove("is-ok", "is-warn", "is-err");
+    if (kind) node.classList.add("is-" + kind);
+  });
+}
+
+function setSaveButtonsBusy(busy) {
+  document.querySelectorAll("[data-save-btn]").forEach((btn) => {
+    btn.disabled = !!busy;
+    btn.classList.toggle("is-busy", !!busy);
+    btn.textContent = busy ? "저장 중…" : "저장";
+  });
 }
 
 function contentStamp(payload) {
@@ -581,17 +589,12 @@ function queueSave(manual) {
 async function flushSave(manual) {
   if (!state.session) return Promise.resolve();
   window.clearTimeout(saveTimer);
-  const btn = document.getElementById("save-now");
   const run = async () => {
     if (!state.session) return;
     const payload = snapshot();
     const stamp = contentStamp(payload);
     state.saving = true;
-    if (btn) {
-      btn.disabled = true;
-      btn.classList.add("is-busy");
-      btn.textContent = "저장 중…";
-    }
+    setSaveButtonsBusy(true);
     setSaveState(manual ? "저장 중…" : "자동 저장 중…", "warn");
     try {
       const doc = await api(payload);
@@ -619,11 +622,7 @@ async function flushSave(manual) {
       if (error.status === 401) logout(true);
     } finally {
       state.saving = false;
-      if (btn) {
-        btn.disabled = false;
-        btn.classList.remove("is-busy");
-        btn.textContent = "저장";
-      }
+      setSaveButtonsBusy(false);
     }
   };
   saveChain = saveChain.then(run, run);
@@ -1251,8 +1250,12 @@ function bind() {
     submitLogin(event);
   });
   document.getElementById("logout").addEventListener("click", () => logout(false));
-  document.getElementById("save-now").addEventListener("click", () => { manualSave(); });
-  document.getElementById("info-open").addEventListener("click", openInfoBoard);
+  document.querySelectorAll("[data-save-btn]").forEach((btn) => {
+    btn.addEventListener("click", () => { manualSave(); });
+  });
+  document.querySelectorAll("[data-info-btn]").forEach((btn) => {
+    btn.addEventListener("click", openInfoBoard);
+  });
   document.getElementById("guide-drawer-close").addEventListener("click", closeGuideDrawer);
   document.querySelectorAll(".rail-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
