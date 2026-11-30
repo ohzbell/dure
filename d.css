@@ -69,6 +69,12 @@ h1 {
   color: var(--muted);
 }
 
+.login-error {
+  color: var(--red);
+  font-weight: 700;
+  margin: 12px 0 0;
+}
+
 .lede { margin: 10px 0 24px; font-size: 15px; }
 
 .field {

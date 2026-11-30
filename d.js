@@ -581,10 +581,17 @@ async function enterApp(session) {
   writeSession(session);
   showApp(true);
   setSaveState("불러오는 중…");
-  const doc = await api({ op: "get", session: session });
-  applyDoc(doc);
-  setSaveState("준비됨");
-  render();
+  try {
+    const doc = await api({ op: "get", session: session });
+    applyDoc(doc);
+    setSaveState("준비됨");
+    render();
+  } catch (error) {
+    showApp(false);
+    clearSession();
+    state.session = null;
+    throw error;
+  }
 }
 
 function logout(expired) {
@@ -609,26 +616,65 @@ function bindPasswordToggle() {
   });
 }
 
-async function submitLogin(event) {
-  event.preventDefault();
+let loginBusy = false;
+
+function showLoginError(message) {
   const error = document.getElementById("login-error");
-  error.hidden = true;
-  const id = document.getElementById("login-id").value.trim().toLowerCase();
-  const password = document.getElementById("login-password").value;
+  if (!error) return;
+  error.hidden = !message;
+  error.textContent = message || "";
+}
+
+async function submitLogin(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  if (loginBusy) return false;
+  const idInput = document.getElementById("login-id");
+  const passwordInput = document.getElementById("login-password");
+  const submitBtn = document.getElementById("login-submit");
+  const id = (idInput.value || "").trim().toLowerCase();
+  const password = passwordInput.value || "";
+  showLoginError("");
+  if (!id || !password) {
+    showLoginError("아이디와 비밀번호를 입력해 주세요.");
+    return false;
+  }
+  loginBusy = true;
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "들어가는 중…";
+  }
   try {
     if (!state.endpoint) await loadStore();
     const data = await api({ op: "login", id: id, password: password });
-    document.getElementById("login-password").value = "";
+    passwordInput.value = "";
     await enterApp(data.session);
   } catch (err) {
-    error.hidden = false;
-    error.textContent = err.message || "로그인하지 못했습니다.";
+    showLoginError(err.message || "로그인하지 못했습니다.");
+  } finally {
+    loginBusy = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "들어가기";
+    }
   }
+  return false;
 }
 
 function bind() {
   bindPasswordToggle();
-  document.getElementById("login-form").addEventListener("submit", submitLogin);
+  const form = document.getElementById("login-form");
+  const submitBtn = document.getElementById("login-submit");
+  form.addEventListener("submit", submitLogin);
+  submitBtn.addEventListener("click", submitLogin);
+  form.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    if (event.target && event.target.id === "password-toggle") return;
+    event.preventDefault();
+    submitLogin(event);
+  });
   document.getElementById("logout").addEventListener("click", () => logout(false));
   document.getElementById("school-open").addEventListener("click", showSchool);
   document.getElementById("modal-close").addEventListener("click", closeModal);
@@ -646,12 +692,16 @@ function bind() {
 }
 
 async function boot() {
-  bind();
+  try {
+    bind();
+  } catch (error) {
+    showLoginError("화면을 준비하지 못했습니다. 새로고침 해 주세요.");
+    return;
+  }
   try {
     await loadStore();
   } catch (error) {
-    document.getElementById("login-error").hidden = false;
-    document.getElementById("login-error").textContent = "저장 서버 설정을 불러오지 못했습니다.";
+    showLoginError("저장 서버 설정을 불러오지 못했습니다.");
     return;
   }
   const session = readSession();
