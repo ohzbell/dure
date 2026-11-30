@@ -275,24 +275,6 @@ input:focus, textarea:focus {
   border-top: 1px solid var(--line);
 }
 
-.rail-save-state {
-  width: 52px;
-  min-height: 52px;
-  margin: 0;
-  padding: 6px 4px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: var(--shadow);
-  display: grid;
-  place-items: center;
-  text-align: center;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.25;
-  word-break: keep-all;
-}
-
 .rail-save {
   width: 52px;
   height: 52px;
@@ -301,7 +283,9 @@ input:focus, textarea:focus {
   background: var(--blue);
   border-color: var(--blue);
   color: #fff;
-  border-radius: 14px;
+  white-space: nowrap;
+  letter-spacing: 0;
+  line-height: 1;
 }
 
 .rail-save:hover,
@@ -309,6 +293,27 @@ input:focus, textarea:focus {
   background: #2563eb;
   border-color: #2563eb;
   color: #fff;
+}
+
+.rail-save.is-busy {
+  width: auto;
+  min-width: 52px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.db-status {
+  margin: 0;
+  padding: 0 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green);
+  white-space: nowrap;
+  align-self: center;
+}
+
+.db-status[hidden] {
+  display: none !important;
 }
 
 .guide-drawer {

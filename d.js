@@ -427,6 +427,12 @@ function setSaveState(text, kind) {
   });
 }
 
+function setDbStatus(connected) {
+  const node = document.getElementById("db-status");
+  if (!node) return;
+  node.hidden = !connected;
+}
+
 function setSaveButtonsBusy(busy) {
   document.querySelectorAll("[data-save-btn]").forEach((btn) => {
     btn.disabled = !!busy;
@@ -1158,9 +1164,11 @@ async function enterApp(session) {
   try {
     const doc = await api({ op: "get", session: session });
     applyDoc(doc);
-    setSaveState("DB 연결됨", "ok");
+    setDbStatus(true);
+    setSaveState("불러오기 완료", "ok");
     render();
   } catch (error) {
+    setDbStatus(false);
     showApp(false);
     clearSession();
     state.session = null;
@@ -1171,6 +1179,7 @@ async function enterApp(session) {
 function logout(expired) {
   clearSession();
   state.session = null;
+  setDbStatus(false);
   showApp(false);
   if (expired) toast("다시 로그인해 주세요.");
 }
