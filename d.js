@@ -156,6 +156,12 @@ let saveTimer = 0;
 let toastTimer = 0;
 let saveChain = Promise.resolve();
 
+const AUTHOR_NAMES = {
+  yirum: "이룸",
+  dad: "아빠",
+  mom: "엄마"
+};
+
 function emptyDoc() {
   return {
     essays: {
@@ -164,8 +170,26 @@ function emptyDoc() {
       q3: { text: "", ideas: "", updatedAt: "", backups: [] }
     },
     interview: JSON.parse(JSON.stringify(SEED_INTERVIEW)),
+    posts: [],
     updatedAt: ""
   };
+}
+
+function authorLabel(id) {
+  return AUTHOR_NAMES[id] || id || "가족";
+}
+
+function formatWhen(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString("ko-KR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
 }
 
 function el(tag, attrs, children) {
@@ -308,6 +332,17 @@ function applyDoc(doc) {
     });
   }
   next.interview = mergeInterview(doc && doc.interview);
+  next.posts = Array.isArray(doc && doc.posts)
+    ? doc.posts.map((row) => ({
+      id: row.id || uid(),
+      title: row.title || "",
+      body: row.body || "",
+      authorId: row.authorId || "",
+      authorName: row.authorName || authorLabel(row.authorId),
+      createdAt: row.createdAt || "",
+      updatedAt: row.updatedAt || row.createdAt || ""
+    }))
+    : [];
   next.updatedAt = (doc && doc.updatedAt) || "";
   state.doc = next;
 }
@@ -318,6 +353,7 @@ function snapshot() {
     session: state.session,
     essays: JSON.parse(JSON.stringify(state.doc.essays)),
     interview: JSON.parse(JSON.stringify(state.doc.interview)),
+    posts: JSON.parse(JSON.stringify(state.doc.posts || [])),
     updatedAt: state.doc.updatedAt || new Date().toISOString()
   };
 }
@@ -352,23 +388,155 @@ async function flushSave() {
   return saveChain;
 }
 
-function openModal(title, bodyNode) {
+function openModal(title, bodyNode, footerNode) {
   document.getElementById("modal-title").textContent = title;
   const body = document.getElementById("modal-body");
-  body.replaceChildren(bodyNode);
+  const footer = document.getElementById("modal-footer");
+  body.replaceChildren(bodyNode || document.createDocumentFragment());
+  footer.replaceChildren();
+  if (footerNode) {
+    footer.hidden = false;
+    footer.append(footerNode);
+  } else {
+    footer.hidden = true;
+  }
   document.getElementById("modal").hidden = false;
+  body.scrollTop = 0;
 }
 
 function closeModal() {
   document.getElementById("modal").hidden = true;
+  const footer = document.getElementById("modal-footer");
+  footer.hidden = true;
+  footer.replaceChildren();
 }
 
 function infoButtons() {
   return el("div", { class: "tool-row" }, [
     el("button", { type: "button", class: "btn btn-blue", text: "작성 전략", onclick: () => openModal(STRATEGY.title, el("ul", {}, STRATEGY.items.map((item) => el("li", { text: item })))) }),
-    el("button", { type: "button", class: "btn btn-blue", text: "주의사항", onclick: () => openModal(CAUTIONS.title, el("ul", {}, CAUTIONS.items.map((item) => el("li", { text: item })))) }),
-    el("button", { type: "button", class: "btn btn-ghost", text: "학교 소개", onclick: showSchool })
+    el("button", { type: "button", class: "btn btn-blue", text: "주의사항", onclick: () => openModal(CAUTIONS.title, el("ul", {}, CAUTIONS.items.map((item) => el("li", { text: item })))) })
   ]);
+}
+
+function sortedPosts() {
+  return (state.doc.posts || []).slice().sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")));
+}
+
+function openInfoBoard() {
+  const list = el("div", { class: "post-list" });
+  const posts = sortedPosts();
+  if (!posts.length) {
+    list.append(el("p", { class: "post-empty", text: "아직 글이 없습니다. 새 글을 남겨 보세요." }));
+  } else {
+    posts.forEach((post) => {
+      const btn = el("button", { type: "button", class: "post-item" }, [
+        el("strong", { text: post.title }),
+        el("span", { class: "meta", text: (post.authorName || authorLabel(post.authorId)) + " · " + formatWhen(post.updatedAt || post.createdAt) })
+      ]);
+      btn.addEventListener("click", () => openInfoRead(post.id));
+      list.append(btn);
+    });
+  }
+  const write = el("button", {
+    type: "button",
+    class: "btn btn-primary",
+    text: "글쓰기",
+    onclick: () => openInfoEditor(null)
+  });
+  openModal("정보", el("div", { class: "stack" }, [
+    el("div", { class: "post-toolbar" }, [write]),
+    list
+  ]));
+}
+
+function openInfoRead(postId) {
+  const post = (state.doc.posts || []).find((row) => row.id === postId);
+  if (!post) {
+    openInfoBoard();
+    return;
+  }
+  const footer = el("div", { class: "action-row" }, [
+    el("button", {
+      type: "button",
+      class: "btn btn-danger",
+      text: "삭제",
+      onclick: () => {
+        if (!window.confirm("이 글을 삭제할까요?")) return;
+        state.doc.posts = (state.doc.posts || []).filter((row) => row.id !== post.id);
+        queueSave(true);
+        toast("글을 삭제했습니다.");
+        openInfoBoard();
+      }
+    }),
+    el("button", {
+      type: "button",
+      class: "btn btn-ghost",
+      text: "수정",
+      onclick: () => openInfoEditor(post)
+    }),
+    el("button", {
+      type: "button",
+      class: "btn btn-primary",
+      text: "새글 쓰기",
+      onclick: () => openInfoEditor(null)
+    })
+  ]);
+  openModal("정보", el("div", { class: "stack" }, [
+    el("h3", { class: "post-read-title", text: post.title }),
+    el("p", { class: "post-read-meta", text: (post.authorName || authorLabel(post.authorId)) + " · " + formatWhen(post.updatedAt || post.createdAt) }),
+    el("pre", { class: "post-read-body", text: post.body || "(내용 없음)" })
+  ]), footer);
+}
+
+function openInfoEditor(post) {
+  const isEdit = Boolean(post && post.id);
+  const title = el("input", { maxlength: "120", placeholder: "제목", "aria-label": "제목" });
+  title.value = isEdit ? (post.title || "") : "";
+  const body = el("textarea", { rows: "12", maxlength: "20000", placeholder: "내용을 입력하세요.", "aria-label": "내용" });
+  body.value = isEdit ? (post.body || "") : "";
+  const save = el("button", { type: "button", class: "btn btn-primary", text: "저장" });
+  const cancel = el("button", { type: "button", class: "btn btn-ghost", text: "취소" });
+  save.addEventListener("click", () => {
+    const nextTitle = title.value.trim();
+    const nextBody = body.value.trim();
+    if (!nextTitle) {
+      toast("제목을 입력해 주세요.");
+      return;
+    }
+    const now = new Date().toISOString();
+    if (!state.doc.posts) state.doc.posts = [];
+    if (isEdit) {
+      post.title = nextTitle;
+      post.body = nextBody;
+      post.updatedAt = now;
+      if (!post.authorName) post.authorName = authorLabel(post.authorId);
+    } else {
+      const authorId = state.session ? state.session.id : "";
+      state.doc.posts.unshift({
+        id: uid(),
+        title: nextTitle,
+        body: nextBody,
+        authorId: authorId,
+        authorName: authorLabel(authorId),
+        createdAt: now,
+        updatedAt: now
+      });
+    }
+    queueSave(true);
+    toast(isEdit ? "글을 수정했습니다." : "글을 저장했습니다.");
+    if (isEdit) openInfoRead(post.id);
+    else openInfoBoard();
+  });
+  cancel.addEventListener("click", () => {
+    if (isEdit) openInfoRead(post.id);
+    else openInfoBoard();
+  });
+  openModal(isEdit ? "글 수정" : "글쓰기", el("div", { class: "stack" }, [
+    el("p", { class: "section-title", text: "제목" }),
+    title,
+    el("p", { class: "section-title", text: "내용" }),
+    body
+  ]), el("div", { class: "action-row" }, [cancel, save]));
 }
 
 function showSchool() {
@@ -572,21 +740,9 @@ function openQuestionEdit(item) {
   ]));
 }
 
-function maybeShowNavHint(nav, hint) {
-  const wide = window.matchMedia("(max-width: 859px)").matches;
-  if (!wide || !nav || !hint) return;
-  if (nav.scrollWidth <= nav.clientWidth + 8) return;
-  hint.classList.remove("is-show");
-  void hint.offsetWidth;
-  hint.classList.add("is-show");
-  window.setTimeout(() => hint.classList.remove("is-show"), 2600);
-}
-
 function renderInterview() {
   const main = document.getElementById("main");
   const nav = el("div", { class: "interview-nav" });
-  const hint = el("div", { class: "interview-nav-hint", text: "더보기 →", "aria-hidden": "true" });
-  const navWrap = el("div", { class: "interview-nav-wrap" }, [nav, hint]);
   INTERVIEW_TABS.forEach((tab) => {
     const chip = el("button", {
       type: "button",
@@ -600,7 +756,7 @@ function renderInterview() {
     nav.append(chip);
   });
   const list = state.doc.interview[state.interviewTab] || [];
-  const stack = el("div", { class: "stack" }, [navWrap]);
+  const stack = el("div", { class: "stack" }, [nav]);
   list.forEach((item, index) => {
     const area = el("textarea", { rows: "5", maxlength: "8000", "aria-label": "답변" });
     area.value = item.answer || "";
@@ -660,11 +816,9 @@ function renderInterview() {
     addBtn
   ]));
   main.replaceChildren(stack);
-  window.requestAnimationFrame(() => maybeShowNavHint(nav, hint));
 }
 
 function render() {
-  document.getElementById("who").textContent = state.session ? state.session.id : "";
   document.querySelectorAll(".tab").forEach((tab) => {
     const on = tab.getAttribute("data-tab") === state.tab;
     tab.classList.toggle("is-on", on);
@@ -786,6 +940,7 @@ function bind() {
   });
   document.getElementById("logout").addEventListener("click", () => logout(false));
   document.getElementById("school-open").addEventListener("click", showSchool);
+  document.getElementById("info-open").addEventListener("click", openInfoBoard);
   document.getElementById("modal-close").addEventListener("click", closeModal);
   document.getElementById("modal-scrim").addEventListener("click", closeModal);
   document.querySelectorAll(".tab").forEach((tab) => {
