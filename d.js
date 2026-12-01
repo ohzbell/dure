@@ -428,9 +428,9 @@ function setSaveState(text, kind) {
 }
 
 function setDbStatus(connected) {
-  const node = document.getElementById("db-status");
-  if (!node) return;
-  node.hidden = !connected;
+  document.querySelectorAll("[data-db-status]").forEach((node) => {
+    node.hidden = !connected;
+  });
 }
 
 function setSaveButtonsBusy(busy) {
@@ -686,7 +686,7 @@ function openGuideDrawer(key) {
   const workspace = document.querySelector(".workspace");
   const title = document.getElementById("guide-drawer-title");
   const body = document.getElementById("guide-drawer-body");
-  document.querySelectorAll(".rail-btn").forEach((btn) => {
+  document.querySelectorAll(".rail-btn[data-drawer], .guide-bar-btn[data-drawer]").forEach((btn) => {
     btn.classList.toggle("is-on", btn.getAttribute("data-drawer") === key);
   });
   if (key === "school") {
@@ -714,7 +714,9 @@ function closeGuideDrawer() {
   const workspace = document.querySelector(".workspace");
   drawer.hidden = true;
   if (workspace) workspace.classList.remove("is-drawer-open");
-  document.querySelectorAll(".rail-btn").forEach((btn) => btn.classList.remove("is-on"));
+  document.querySelectorAll(".rail-btn[data-drawer], .guide-bar-btn[data-drawer]").forEach((btn) => {
+    btn.classList.remove("is-on");
+  });
 }
 
 function sortedPosts() {
@@ -881,12 +883,18 @@ function renderEssayCard(meta) {
   const ideas = el("textarea", { class: "ideas", "aria-label": "아이디어", maxlength: "4000", placeholder: "아이디어, 에피소드, 키워드를 자유롭게 적어두세요." });
   ideas.value = row.ideas || "";
   const count = el("span", { class: "ok" });
+  const ideasCount = el("span", { class: "ok" });
   const paintCount = () => {
     const n = countChars(area.value);
     count.textContent = n + " / " + meta.limit;
     count.className = n > meta.limit ? "over" : "ok";
   };
+  const paintIdeasCount = () => {
+    ideasCount.textContent = countChars(ideas.value) + "자";
+    ideasCount.className = "ok";
+  };
   paintCount();
+  paintIdeasCount();
   area.addEventListener("input", () => {
     row.text = area.value;
     row.updatedAt = new Date().toISOString();
@@ -896,6 +904,7 @@ function renderEssayCard(meta) {
   ideas.addEventListener("input", () => {
     row.ideas = ideas.value;
     row.updatedAt = new Date().toISOString();
+    paintIdeasCount();
     queueSave(false);
   });
   const backup = el("button", { type: "button", class: "btn btn-ghost", text: "지금 내용 백업" });
@@ -941,7 +950,8 @@ function renderEssayCard(meta) {
       ]),
       el("div", { class: "ideas-wrap" }, [
         el("p", { class: "section-title", text: "아이디어 메모" }),
-        ideas
+        ideas,
+        el("div", { class: "count-row" }, [el("span", { text: "띄어쓰기 제외" }), ideasCount])
       ])
     ]),
     el("div", { class: "action-row" }, [backup, listBtn])
@@ -1266,7 +1276,7 @@ function bind() {
     btn.addEventListener("click", openInfoBoard);
   });
   document.getElementById("guide-drawer-close").addEventListener("click", closeGuideDrawer);
-  document.querySelectorAll(".rail-btn").forEach((btn) => {
+  document.querySelectorAll(".rail-btn[data-drawer], .guide-bar-btn[data-drawer]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const key = btn.getAttribute("data-drawer");
       const drawer = document.getElementById("guide-drawer");

@@ -382,6 +382,51 @@ input:focus, textarea:focus {
   margin-bottom: 12px;
 }
 
+.mobile-toolbar {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.conn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 20px;
+}
+
+.conn-row .db-status,
+.conn-row .save-state {
+  font-size: 12px;
+}
+
+.guide-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.guide-bar-btn {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+
+.guide-bar-btn.is-on,
+.guide-bar-btn:hover {
+  background: var(--blue-soft);
+  border-color: #d6e8ff;
+  color: var(--blue);
+}
+
 .top {
   display: flex;
   align-items: flex-start;
@@ -892,11 +937,17 @@ input:focus, textarea:focus {
     grid-template-columns: 1fr;
   }
   .guide-rail {
-    position: fixed;
-    right: 8px;
-    top: 42%;
-    transform: translateY(-50%);
-    z-index: 30;
+    display: none !important;
+  }
+  .status-row {
+    margin-bottom: 8px;
+  }
+  .top-meta {
+    align-items: center;
+  }
+  .top-meta .btn-save {
+    min-height: 40px;
+    padding: 0 14px;
   }
   .guide-drawer {
     position: fixed;
@@ -931,7 +982,9 @@ input:focus, textarea:focus {
   .mobile-only-ctrl {
     display: none !important;
   }
-  .desktop-only-ctrl,
+  .desktop-only-ctrl {
+    display: revert;
+  }
   .rail-tools {
     display: grid;
   }
