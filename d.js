@@ -459,25 +459,53 @@ function uid() {
   return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function readSession() {
+let sessionPersistent = false;
+
+function parseStoredSession(raw) {
   try {
-    const data = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+    const data = JSON.parse(raw || "null");
     if (!data || typeof data.id !== "string" || typeof data.token !== "string" || typeof data.exp !== "number") return null;
-    if (data.exp < Date.now()) {
-      sessionStorage.removeItem(SESSION_KEY);
-      return null;
-    }
+    if (data.exp < Date.now()) return null;
     return data;
   } catch (error) {
     return null;
   }
 }
 
-function writeSession(session) {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+function readSession() {
+  const fromLocal = parseStoredSession(localStorage.getItem(SESSION_KEY));
+  if (fromLocal) {
+    sessionPersistent = true;
+    return fromLocal;
+  }
+  if (localStorage.getItem(SESSION_KEY)) localStorage.removeItem(SESSION_KEY);
+  const fromSession = parseStoredSession(sessionStorage.getItem(SESSION_KEY));
+  if (fromSession) {
+    sessionPersistent = false;
+    return fromSession;
+  }
+  if (sessionStorage.getItem(SESSION_KEY)) sessionStorage.removeItem(SESSION_KEY);
+  return null;
+}
+
+function writeSession(session, persistent) {
+  if (typeof persistent === "boolean") sessionPersistent = persistent;
+  try {
+    if (sessionPersistent) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      sessionStorage.removeItem(SESSION_KEY);
+    } else {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      localStorage.removeItem(SESSION_KEY);
+    }
+  } catch (error) {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  }
 }
 
 function clearSession() {
+  sessionPersistent = false;
+  try { localStorage.removeItem(SESSION_KEY); } catch (error) { /* ignore */ }
   sessionStorage.removeItem(SESSION_KEY);
 }
 
@@ -652,6 +680,8 @@ async function manualSave() {
 
 function openModal(title, bodyNode, footerNode) {
   document.getElementById("modal-title").textContent = title;
+  const listBtn = document.getElementById("modal-list");
+  if (listBtn) listBtn.hidden = true;
   const body = document.getElementById("modal-body");
   const footer = document.getElementById("modal-footer");
   body.replaceChildren(bodyNode || document.createDocumentFragment());
@@ -668,9 +698,72 @@ function openModal(title, bodyNode, footerNode) {
 
 function closeModal() {
   document.getElementById("modal").hidden = true;
+  const listBtn = document.getElementById("modal-list");
+  if (listBtn) listBtn.hidden = true;
   const footer = document.getElementById("modal-footer");
   footer.hidden = true;
   footer.replaceChildren();
+}
+
+const URL_PATTERN = /(https?:\/\/[^\s<>"'()\[\]{}]+|www\.[^\s<>"'()\[\]{}]+)/g;
+
+function makeUrlLink(raw) {
+  let url = raw;
+  let trailing = "";
+  while (url && /[.,;:!?…]$/.test(url)) {
+    trailing = url.slice(-1) + trailing;
+    url = url.slice(0, -1);
+  }
+  while (url && url.endsWith(")") && (url.match(/\(/g) || []).length < (url.match(/\)/g) || []).length) {
+    trailing = ")" + trailing;
+    url = url.slice(0, -1);
+  }
+  const href = /^https?:\/\//i.test(url) ? url : "https://" + url;
+  const link = document.createElement("a");
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = url;
+  return { link: link, trailing: trailing };
+}
+
+function appendLinkifiedText(parent, text) {
+  const value = String(text || "");
+  URL_PATTERN.lastIndex = 0;
+  let last = 0;
+  let match;
+  while ((match = URL_PATTERN.exec(value)) !== null) {
+    if (match.index > last) parent.append(document.createTextNode(value.slice(last, match.index)));
+    const made = makeUrlLink(match[0]);
+    parent.append(made.link);
+    if (made.trailing) parent.append(document.createTextNode(made.trailing));
+    last = match.index + match[0].length;
+  }
+  if (last < value.length) parent.append(document.createTextNode(value.slice(last)));
+}
+
+function linkifyElement(root) {
+  if (!root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      let parent = node.parentElement;
+      while (parent && parent !== root) {
+        if (parent.tagName === "A" || parent.tagName === "SCRIPT" || parent.tagName === "STYLE") return NodeFilter.FILTER_REJECT;
+        parent = parent.parentElement;
+      }
+      if (parent && parent.tagName === "A") return NodeFilter.FILTER_REJECT;
+      URL_PATTERN.lastIndex = 0;
+      return URL_PATTERN.test(node.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    }
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((node) => {
+    const fragment = document.createDocumentFragment();
+    appendLinkifiedText(fragment, node.nodeValue);
+    node.replaceWith(fragment);
+  });
 }
 
 function guideBody(guide) {
@@ -1020,9 +1113,18 @@ function openInfoRead(postId) {
       onclick: () => openInfoEditor(null)
     })
   ]);
-  const bodyNode = post.bodyHtml
-    ? el("div", { class: "post-read-rich", html: sanitizeHtml(post.bodyHtml) })
-    : el("pre", { class: "post-read-body", text: post.body || "(내용 없음)" });
+  let bodyNode;
+  if (post.bodyHtml) {
+    bodyNode = el("div", { class: "post-read-rich", html: sanitizeHtml(post.bodyHtml) });
+    linkifyElement(bodyNode);
+  } else {
+    bodyNode = el("div", { class: "post-read-body" });
+    const lines = String(post.body || "(내용 없음)").split("\n");
+    lines.forEach((line, index) => {
+      if (index > 0) bodyNode.append(el("br"));
+      appendLinkifiedText(bodyNode, line);
+    });
+  }
   const children = [
     el("h3", { class: "post-read-title", text: post.title }),
     el("p", { class: "post-read-meta", text: (post.authorName || authorLabel(post.authorId)) + " · " + formatWhen(post.updatedAt || post.createdAt) }),
@@ -1035,6 +1137,8 @@ function openInfoRead(postId) {
     ]));
   }
   openModal("정보", el("div", { class: "stack" }, children), footer);
+  const listBtn = document.getElementById("modal-list");
+  if (listBtn) listBtn.hidden = false;
 }
 
 function openInfoEditor(post) {
@@ -1600,7 +1704,7 @@ async function enterApp(session) {
     const doc = await api({ op: "get", session: session });
     applyDoc(doc);
     setDbStatus(true);
-    setSaveState("불러오기 완료", "ok");
+    setSaveState("LOAD OK", "ok");
     render();
   } catch (error) {
     setDbStatus(false);
@@ -1664,10 +1768,13 @@ async function submitLogin(event) {
     submitBtn.disabled = true;
     submitBtn.textContent = "들어가는 중…";
   }
+  const rememberInput = document.getElementById("login-remember");
+  const remember = !!(rememberInput && rememberInput.checked);
   try {
     if (!state.endpoint) await loadStore();
-    const data = await api({ op: "login", id: id, password: password });
+    const data = await api({ op: "login", id: id, password: password, remember: remember });
     passwordInput.value = "";
+    sessionPersistent = remember;
     await enterApp(data.session);
   } catch (err) {
     showLoginError(err.message || "로그인하지 못했습니다.");
@@ -1710,6 +1817,7 @@ function bind() {
       else openGuideDrawer(key);
     });
   });
+  document.getElementById("modal-list").addEventListener("click", openInfoBoard);
   document.getElementById("modal-close").addEventListener("click", closeModal);
   document.getElementById("modal-scrim").addEventListener("click", closeModal);
   document.querySelectorAll(".tab").forEach((tab) => {

@@ -103,6 +103,69 @@ input, textarea, button, select {
   font: inherit;
 }
 
+pre {
+  font-family: inherit;
+}
+
+.read-mode,
+.post-read-body,
+.post-read-rich,
+.post-read-rich *,
+.rich-editor,
+.rich-editor *,
+.preview,
+.modal-body pre,
+.school-block pre,
+.backup-item pre {
+  font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif !important;
+}
+
+.post-read-rich a,
+.post-read-body a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+}
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+}
+
+.remember input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+
+.btn-apply {
+  min-height: 44px;
+  padding: 0 14px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.modal-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
 input, textarea {
   width: 100%;
   border: 1px solid var(--line);
@@ -262,6 +325,25 @@ input:focus, textarea:focus {
   color: var(--blue);
 }
 
+a.rail-btn {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.rail-apply {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+
+.rail-apply:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
 .desktop-only-ctrl {
   display: none;
 }
@@ -390,15 +472,23 @@ input:focus, textarea:focus {
 
 .conn-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px 12px;
   min-height: 20px;
+  line-height: 1;
 }
 
 .conn-row .db-status,
 .conn-row .save-state {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  margin: 0;
+  padding: 0;
   font-size: 12px;
+  line-height: 1;
+  vertical-align: middle;
 }
 
 .guide-bar {
@@ -1119,6 +1209,9 @@ input:focus, textarea:focus {
   .top-meta .btn-save {
     min-height: 40px;
     padding: 0 14px;
+  }
+  .top-meta .btn-apply {
+    min-height: 40px;
   }
   .guide-drawer {
     position: fixed;
