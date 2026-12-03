@@ -770,6 +770,177 @@ input:focus, textarea:focus {
   line-height: 1.7;
 }
 
+.rich-editor {
+  min-height: 260px;
+  max-height: 55dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  padding: 14px;
+  font-size: 16px;
+  line-height: 1.7;
+  word-break: break-word;
+  outline: none;
+}
+
+.rich-editor:focus {
+  outline: 2px solid rgba(49, 130, 246, 0.28);
+  border-color: var(--blue);
+}
+
+.rich-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.rich-editor img,
+.post-read-rich img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.rich-editor table,
+.post-read-rich table {
+  border-collapse: collapse;
+  max-width: 100%;
+}
+
+.rich-editor td,
+.rich-editor th,
+.post-read-rich td,
+.post-read-rich th {
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+}
+
+.post-read-rich {
+  font-size: 16px;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.post-read-rich p {
+  margin: 0 0 10px;
+}
+
+.editor-hint {
+  margin: -6px 0 0;
+  font-size: 13px;
+}
+
+.attach-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.attach-input {
+  display: none;
+}
+
+.attach-state {
+  margin: 0;
+  min-height: 18px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #c97a00;
+}
+
+.attach-list {
+  display: grid;
+  gap: 8px;
+}
+
+.attach-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fafbfc;
+  padding: 8px 10px;
+}
+
+.attach-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex: 0 0 auto;
+}
+
+.attach-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--blue-soft);
+  flex: 0 0 auto;
+}
+
+.attach-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attach-remove {
+  flex: 0 0 auto;
+  min-height: 36px;
+}
+
+.attach-empty {
+  margin: 0;
+  font-size: 13px;
+}
+
+.post-attachments {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.attach-view {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.attach-view img,
+.attach-view video {
+  max-width: 100%;
+  width: 100%;
+  border-radius: 12px;
+  background: #000;
+}
+
+.attach-view audio {
+  width: 100%;
+}
+
+.attach-view figcaption,
+.attach-caption {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.attach-file {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .chip {
   flex: 0 0 auto;
   min-height: 36px;

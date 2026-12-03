@@ -564,6 +564,15 @@ function applyDoc(doc) {
       id: row.id || uid(),
       title: row.title || "",
       body: row.body || "",
+      bodyHtml: row.bodyHtml || "",
+      attachments: Array.isArray(row.attachments)
+        ? row.attachments.filter((a) => a && a.id && a.name).map((a) => ({
+          id: a.id,
+          name: a.name,
+          mime: a.mime || "",
+          size: Number(a.size) || 0
+        }))
+        : [],
       authorId: row.authorId || "",
       authorName: row.authorName || authorLabel(row.authorId),
       createdAt: row.createdAt || "",
@@ -719,6 +728,196 @@ function closeGuideDrawer() {
   });
 }
 
+const ATTACH_EXTS = ["pdf", "hwp", "hwpx", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "rtf", "odt", "ods", "odp", "zip", "jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "mp4", "webm", "mov", "m4v", "mp3", "wav", "m4a", "ogg"];
+const ATTACH_MAX = 30 * 1024 * 1024;
+
+function fileUrl(id) {
+  const base = String(state.endpoint || "").replace(/dig\.php(?:\?.*)?$/, "dig_file.php");
+  return base + "?id=" + encodeURIComponent(id);
+}
+
+function formatBytes(size) {
+  const n = Number(size) || 0;
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+function attachmentKind(att) {
+  const mime = String((att && att.mime) || "").toLowerCase();
+  const ext = String((att && att.name) || "").split(".").pop().toLowerCase();
+  if (mime.indexOf("image/") === 0 || ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg"].indexOf(ext) >= 0) return "image";
+  if (mime.indexOf("video/") === 0 || ["mp4", "webm", "mov", "m4v"].indexOf(ext) >= 0) return "video";
+  if (mime.indexOf("audio/") === 0 || ["mp3", "wav", "m4a", "ogg"].indexOf(ext) >= 0) return "audio";
+  return "file";
+}
+
+async function deleteAttachmentFile(id) {
+  if (!id || !state.session) return;
+  try {
+    await api({ op: "delete_file", session: state.session, id: id });
+  } catch (error) { /* best effort */ }
+}
+
+async function uploadFiles(fileList, postId) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return [];
+  if (files.length > 10) throw new Error("첨부는 한 번에 10개까지 올릴 수 있습니다.");
+  files.forEach((file) => {
+    const ext = String(file.name || "").split(".").pop().toLowerCase();
+    if (ATTACH_EXTS.indexOf(ext) < 0 && file.type.indexOf("image/") !== 0 && file.type.indexOf("video/") !== 0) {
+      throw new Error("올릴 수 없는 파일 형식입니다: " + file.name);
+    }
+    if (file.size > ATTACH_MAX) throw new Error("파일은 30MB까지 올릴 수 있습니다: " + file.name);
+    if (!file.size) throw new Error("빈 파일은 올릴 수 없습니다: " + (file.name || "파일"));
+  });
+  const form = new FormData();
+  form.append("op", "upload");
+  form.append("session", JSON.stringify(state.session));
+  form.append("postId", postId || "");
+  files.forEach((file) => form.append("files[]", file, file.name || "file"));
+  const response = await fetch(state.endpoint, { method: "POST", cache: "no-store", body: form });
+  let data = null;
+  try { data = await response.json(); } catch (error) { data = null; }
+  if (!response.ok || !data || data.ok !== true) {
+    throw new Error((data && data.message) || "파일을 올리지 못했습니다.");
+  }
+  return (data.files || []).map((row) => ({
+    id: row.id,
+    name: row.name,
+    mime: row.mime || "",
+    size: Number(row.size) || 0
+  }));
+}
+
+const RICH_ALLOWED = ["A", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "SUB", "SUP", "P", "BR", "DIV", "SPAN", "UL", "OL", "LI", "BLOCKQUOTE", "H1", "H2", "H3", "H4", "H5", "H6", "HR", "PRE", "CODE", "TABLE", "THEAD", "TBODY", "TFOOT", "TR", "TH", "TD", "IMG", "FONT", "FIGURE", "FIGCAPTION"];
+const RICH_DROP = ["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "FORM", "INPUT", "BUTTON", "TEXTAREA", "SELECT", "LINK", "META", "TITLE", "SVG", "MATH", "VIDEO", "AUDIO", "SOURCE", "CANVAS"];
+const RICH_STYLE_PROPS = ["color", "background-color", "font-size", "font-weight", "font-style", "font-family", "text-align", "text-decoration", "line-height", "letter-spacing"];
+
+function cleanRichStyle(style) {
+  return String(style || "").split(";").map((part) => {
+    const idx = part.indexOf(":");
+    if (idx < 0) return "";
+    const prop = part.slice(0, idx).trim().toLowerCase();
+    const value = part.slice(idx + 1).trim();
+    if (RICH_STYLE_PROPS.indexOf(prop) < 0 || !value) return "";
+    if (/(url\s*\(|expression|javascript|<|>)/i.test(value)) return "";
+    return prop + ": " + value.slice(0, 120);
+  }).filter(Boolean).join("; ");
+}
+
+function cleanRichUrl(url, isImage) {
+  const value = String(url || "").trim();
+  if (!value) return "";
+  if (isImage && value.indexOf("data:image/") === 0) return value;
+  if (value.indexOf("//") === 0) return "https:" + value;
+  if (/^https?:\/\//i.test(value)) return value;
+  if (!isImage && /^(mailto:|tel:)/i.test(value)) return value;
+  if (isImage && /^dig_file\.php\?id=[A-Za-z0-9_-]+$/.test(value)) return value;
+  return "";
+}
+
+function sanitizeHtml(html) {
+  const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+  const cleanNode = (node) => {
+    Array.from(node.childNodes).forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) return;
+      if (child.nodeType !== Node.ELEMENT_NODE) {
+        child.remove();
+        return;
+      }
+      const tag = child.tagName;
+      if (RICH_DROP.indexOf(tag) >= 0) {
+        child.remove();
+        return;
+      }
+      cleanNode(child);
+      if (RICH_ALLOWED.indexOf(tag) < 0) {
+        while (child.firstChild) node.insertBefore(child.firstChild, child);
+        child.remove();
+        return;
+      }
+      if (tag === "IMG") {
+        const lazy = child.getAttribute("data-src") || child.getAttribute("data-original") || "";
+        if (!child.getAttribute("src") && lazy) child.setAttribute("src", lazy);
+      }
+      Array.from(child.attributes).forEach((attr) => {
+        const name = attr.name.toLowerCase();
+        const value = attr.value;
+        if (name === "style") {
+          const style = cleanRichStyle(value);
+          if (style) child.setAttribute("style", style);
+          else child.removeAttribute("style");
+          return;
+        }
+        let keep = false;
+        if (tag === "A" && (name === "href" || name === "title")) keep = true;
+        if (tag === "IMG" && ["src", "alt", "title", "width", "height"].indexOf(name) >= 0) keep = true;
+        if ((tag === "TD" || tag === "TH") && (name === "colspan" || name === "rowspan")) keep = true;
+        if (tag === "FONT" && ["color", "face", "size"].indexOf(name) >= 0) keep = true;
+        if (!keep) {
+          child.removeAttribute(attr.name);
+          return;
+        }
+        if (name === "href") {
+          const url = cleanRichUrl(value, false);
+          if (url) child.setAttribute("href", url);
+          else child.removeAttribute("href");
+        } else if (name === "src") {
+          const url = cleanRichUrl(value, true);
+          if (url) child.setAttribute("src", url);
+          else child.removeAttribute("src");
+        }
+      });
+      if (tag === "A" && child.getAttribute("href")) {
+        child.setAttribute("target", "_blank");
+        child.setAttribute("rel", "noopener noreferrer");
+      }
+      if (tag === "IMG" && !child.getAttribute("src")) child.remove();
+    });
+  };
+  cleanNode(doc.body);
+  return doc.body.innerHTML.trim();
+}
+
+function escapeHtmlText(text) {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function plainTextToHtml(text) {
+  const value = String(text || "").trim();
+  if (!value) return "";
+  return value.split(/\n{2,}/).map((block) => "<p>" + escapeHtmlText(block).replace(/\n/g, "<br>") + "</p>").join("");
+}
+
+function insertHtmlIntoEditor(editor, savedRange, html) {
+  editor.focus();
+  const selection = window.getSelection();
+  if (savedRange && editor.contains(savedRange.commonAncestorContainer)) {
+    selection.removeAllRanges();
+    selection.addRange(savedRange);
+  }
+  if (document.queryCommandSupported && document.queryCommandSupported("insertHTML")) {
+    document.execCommand("insertHTML", false, html);
+    return;
+  }
+  const range = selection.rangeCount ? selection.getRangeAt(0) : document.createRange();
+  range.deleteContents();
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const last = template.content.lastChild;
+  range.insertNode(template.content);
+  if (last) {
+    range.setStartAfter(last);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+}
+
 function sortedPosts() {
   return (state.doc.posts || []).slice().sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")));
 }
@@ -730,9 +929,10 @@ function openInfoBoard() {
     list.append(el("p", { class: "post-empty", text: "아직 글이 없습니다. 새 글을 남겨 보세요." }));
   } else {
     posts.forEach((post) => {
+      const attachCount = (post.attachments || []).length;
       const btn = el("button", { type: "button", class: "post-item" }, [
         el("strong", { text: post.title }),
-        el("span", { class: "meta", text: (post.authorName || authorLabel(post.authorId)) + " · " + formatWhen(post.updatedAt || post.createdAt) })
+        el("span", { class: "meta", text: (post.authorName || authorLabel(post.authorId)) + " · " + formatWhen(post.updatedAt || post.createdAt) + (attachCount ? " · 첨부 " + attachCount : "") })
       ]);
       btn.addEventListener("click", () => openInfoRead(post.id));
       list.append(btn);
@@ -750,6 +950,42 @@ function openInfoBoard() {
   ]));
 }
 
+function renderAttachmentView(att) {
+  const kind = attachmentKind(att);
+  const url = fileUrl(att.id);
+  if (kind === "image") {
+    return el("figure", { class: "attach-view" }, [
+      el("img", { src: url, alt: att.name, loading: "lazy" }),
+      el("figcaption", {}, [
+        el("a", { href: url, target: "_blank", rel: "noopener", text: att.name }),
+        el("span", { text: " · " + formatBytes(att.size) })
+      ])
+    ]);
+  }
+  if (kind === "video") {
+    return el("figure", { class: "attach-view" }, [
+      el("video", { src: url, controls: "", preload: "metadata" }),
+      el("figcaption", {}, [
+        el("a", { href: url, target: "_blank", rel: "noopener", text: att.name }),
+        el("span", { text: " · " + formatBytes(att.size) })
+      ])
+    ]);
+  }
+  if (kind === "audio") {
+    return el("div", { class: "attach-view" }, [
+      el("audio", { src: url, controls: "", preload: "metadata" }),
+      el("p", { class: "attach-caption" }, [
+        el("a", { href: url, target: "_blank", rel: "noopener", text: att.name }),
+        el("span", { text: " · " + formatBytes(att.size) })
+      ])
+    ]);
+  }
+  return el("p", { class: "attach-file" }, [
+    el("a", { href: url, target: "_blank", rel: "noopener", text: "📎 " + att.name }),
+    el("span", { text: " · " + formatBytes(att.size) })
+  ]);
+}
+
 function openInfoRead(postId) {
   const post = (state.doc.posts || []).find((row) => row.id === postId);
   if (!post) {
@@ -763,8 +999,10 @@ function openInfoRead(postId) {
       text: "삭제",
       onclick: () => {
         if (!window.confirm("이 글을 삭제할까요?")) return;
+        const fileIds = (post.attachments || []).map((a) => a.id);
         state.doc.posts = (state.doc.posts || []).filter((row) => row.id !== post.id);
         queueSave(true);
+        fileIds.forEach((id) => { deleteAttachmentFile(id); });
         toast("글을 삭제했습니다.");
         openInfoBoard();
       }
@@ -782,41 +1020,222 @@ function openInfoRead(postId) {
       onclick: () => openInfoEditor(null)
     })
   ]);
-  openModal("정보", el("div", { class: "stack" }, [
+  const bodyNode = post.bodyHtml
+    ? el("div", { class: "post-read-rich", html: sanitizeHtml(post.bodyHtml) })
+    : el("pre", { class: "post-read-body", text: post.body || "(내용 없음)" });
+  const children = [
     el("h3", { class: "post-read-title", text: post.title }),
     el("p", { class: "post-read-meta", text: (post.authorName || authorLabel(post.authorId)) + " · " + formatWhen(post.updatedAt || post.createdAt) }),
-    el("pre", { class: "post-read-body", text: post.body || "(내용 없음)" })
-  ]), footer);
+    bodyNode
+  ];
+  if ((post.attachments || []).length) {
+    children.push(el("div", { class: "post-attachments" }, [
+      el("p", { class: "section-title", text: "첨부파일" }),
+      ...(post.attachments || []).map(renderAttachmentView)
+    ]));
+  }
+  openModal("정보", el("div", { class: "stack" }, children), footer);
 }
 
 function openInfoEditor(post) {
   const isEdit = Boolean(post && post.id);
+  const postId = isEdit ? post.id : uid();
   const title = el("input", { maxlength: "120", placeholder: "제목", "aria-label": "제목" });
   title.value = isEdit ? (post.title || "") : "";
-  const body = el("textarea", { rows: "12", maxlength: "20000", placeholder: "내용을 입력하세요.", "aria-label": "내용" });
-  body.value = isEdit ? (post.body || "") : "";
+  const editor = el("div", {
+    class: "rich-editor",
+    contenteditable: "true",
+    "aria-label": "내용",
+    "data-placeholder": "내용을 입력하거나, 웹·문서에서 복사한 내용을 그대로 붙여 넣으세요. 이미지도 함께 붙여 넣을 수 있습니다."
+  });
+  editor.innerHTML = isEdit
+    ? (post.bodyHtml ? sanitizeHtml(post.bodyHtml) : plainTextToHtml(post.body || ""))
+    : "";
+  let attachments = isEdit && Array.isArray(post.attachments)
+    ? post.attachments.map((a) => ({ id: a.id, name: a.name, mime: a.mime || "", size: Number(a.size) || 0 }))
+    : [];
+  const uploadedIds = [];
+  let uploading = 0;
+  let savedRange = null;
+
+  const attachList = el("div", { class: "attach-list" });
+  const uploadState = el("p", { class: "attach-state", role: "status" });
+  const paintUploadState = () => {
+    uploadState.textContent = uploading > 0 ? "파일을 올리는 중입니다. 잠시만 기다려 주세요." : "";
+  };
+  const renderAttach = () => {
+    attachList.replaceChildren();
+    if (!attachments.length) {
+      attachList.append(el("p", { class: "muted attach-empty", text: "첨부된 파일이 없습니다." }));
+      return;
+    }
+    attachments.forEach((att) => {
+      const kind = attachmentKind(att);
+      const thumb = kind === "image"
+        ? el("img", { class: "attach-thumb", src: fileUrl(att.id), alt: "" })
+        : el("span", { class: "attach-icon", text: kind === "video" ? "▶" : kind === "audio" ? "♪" : "📎" });
+      const remove = el("button", { type: "button", class: "btn btn-ghost attach-remove", text: "삭제" });
+      remove.addEventListener("click", () => {
+        attachments = attachments.filter((row) => row.id !== att.id);
+        editor.querySelectorAll("img").forEach((img) => {
+          if (img.getAttribute("src") === fileUrl(att.id)) img.remove();
+        });
+        deleteAttachmentFile(att.id);
+        renderAttach();
+      });
+      attachList.append(el("div", { class: "attach-item" }, [
+        thumb,
+        el("span", { class: "attach-name", text: att.name + " · " + formatBytes(att.size) }),
+        remove
+      ]));
+    });
+  };
+  renderAttach();
+
+  const fileInput = el("input", {
+    type: "file",
+    multiple: "",
+    class: "attach-input",
+    accept: ".pdf,.hwp,.hwpx,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.odt,.ods,.odp,.zip,image/*,video/*,audio/*",
+    "aria-label": "첨부파일"
+  });
+  const addFiles = async (files, insertImages) => {
+    const list = Array.from(files || []);
+    if (!list.length) return [];
+    uploading += 1;
+    paintUploadState();
+    try {
+      const added = await uploadFiles(list, postId);
+      added.forEach((att) => {
+        attachments.push(att);
+        uploadedIds.push(att.id);
+      });
+      renderAttach();
+      if (insertImages) {
+        const imgs = added.filter((a) => attachmentKind(a) === "image");
+        if (imgs.length) {
+          insertHtmlIntoEditor(editor, savedRange, imgs.map((a) => '<p><img src="' + fileUrl(a.id) + '" alt="' + escapeHtmlText(a.name) + '"></p>').join(""));
+        }
+      }
+      return added;
+    } catch (error) {
+      toast(error.message || "파일을 올리지 못했습니다.");
+      return [];
+    } finally {
+      uploading -= 1;
+      paintUploadState();
+    }
+  };
+  fileInput.addEventListener("change", () => {
+    addFiles(fileInput.files, false);
+    fileInput.value = "";
+  });
+  const attachBtn = el("button", { type: "button", class: "btn btn-ghost", text: "파일 첨부" });
+  attachBtn.addEventListener("click", () => fileInput.click());
+
+  const rememberSelection = () => {
+    const selection = window.getSelection();
+    if (!selection.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    if (editor.contains(range.commonAncestorContainer)) savedRange = range.cloneRange();
+  };
+  editor.addEventListener("keyup", rememberSelection);
+  editor.addEventListener("mouseup", rememberSelection);
+  editor.addEventListener("focus", rememberSelection);
+
+  editor.addEventListener("paste", (event) => {
+    const clipboard = event.clipboardData;
+    if (!clipboard) return;
+    event.preventDefault();
+    rememberSelection();
+    const rangeAtPaste = savedRange;
+    const imageFiles = [];
+    Array.from(clipboard.items || []).forEach((item) => {
+      if (item.kind === "file" && item.type.indexOf("image/") === 0) {
+        const file = item.getAsFile();
+        if (file) imageFiles.push(new File([file], "붙여넣은-이미지-" + Date.now() + "." + (file.type.split("/")[1] || "png").replace("jpeg", "jpg"), { type: file.type }));
+      }
+    });
+    if (imageFiles.length) {
+      addFiles(imageFiles, true);
+      return;
+    }
+    const html = clipboard.getData("text/html") || "";
+    const plain = clipboard.getData("text/plain") || "";
+    (async () => {
+      if (html) {
+        let cleaned = sanitizeHtml(html);
+        // Images embedded as data: URLs are uploaded, then pointed at the file server.
+        const holder = document.createElement("div");
+        holder.innerHTML = cleaned;
+        const dataImgs = Array.from(holder.querySelectorAll('img[src^="data:image/"]'));
+        if (dataImgs.length) {
+          uploading += 1;
+          paintUploadState();
+          try {
+            for (const img of dataImgs) {
+              try {
+                const blob = await (await fetch(img.getAttribute("src"))).blob();
+                const file = new File([blob], "붙여넣은-이미지-" + Date.now() + ".png", { type: blob.type || "image/png" });
+                const added = await uploadFiles([file], postId);
+                if (added.length) {
+                  attachments.push(added[0]);
+                  uploadedIds.push(added[0].id);
+                  img.setAttribute("src", fileUrl(added[0].id));
+                } else {
+                  img.remove();
+                }
+              } catch (error) {
+                img.remove();
+              }
+            }
+            renderAttach();
+          } finally {
+            uploading -= 1;
+            paintUploadState();
+          }
+          cleaned = holder.innerHTML;
+        }
+        insertHtmlIntoEditor(editor, rangeAtPaste, cleaned);
+        rememberSelection();
+      } else if (plain) {
+        insertHtmlIntoEditor(editor, rangeAtPaste, escapeHtmlText(plain).replace(/\n/g, "<br>"));
+        rememberSelection();
+      }
+    })();
+  });
+
   const save = el("button", { type: "button", class: "btn btn-primary", text: "저장" });
   const cancel = el("button", { type: "button", class: "btn btn-ghost", text: "취소" });
   save.addEventListener("click", () => {
+    if (uploading > 0) {
+      toast("파일 업로드가 끝난 뒤 저장해 주세요.");
+      return;
+    }
     const nextTitle = title.value.trim();
-    const nextBody = body.value.trim();
     if (!nextTitle) {
       toast("제목을 입력해 주세요.");
       return;
     }
+    const nextHtml = sanitizeHtml(editor.innerHTML);
+    const nextBody = (editor.innerText || "").trim();
     const now = new Date().toISOString();
     if (!state.doc.posts) state.doc.posts = [];
     if (isEdit) {
       post.title = nextTitle;
       post.body = nextBody;
+      post.bodyHtml = nextHtml;
+      post.attachments = attachments.slice();
       post.updatedAt = now;
       if (!post.authorName) post.authorName = authorLabel(post.authorId);
     } else {
       const authorId = state.session ? state.session.id : "";
       state.doc.posts.unshift({
-        id: uid(),
+        id: postId,
         title: nextTitle,
         body: nextBody,
+        bodyHtml: nextHtml,
+        attachments: attachments.slice(),
         authorId: authorId,
         authorName: authorLabel(authorId),
         createdAt: now,
@@ -829,6 +1248,7 @@ function openInfoEditor(post) {
     else openInfoBoard();
   });
   cancel.addEventListener("click", () => {
+    uploadedIds.forEach((id) => { deleteAttachmentFile(id); });
     if (isEdit) openInfoRead(post.id);
     else openInfoBoard();
   });
@@ -836,7 +1256,12 @@ function openInfoEditor(post) {
     el("p", { class: "section-title", text: "제목" }),
     title,
     el("p", { class: "section-title", text: "내용" }),
-    body
+    el("p", { class: "muted editor-hint", text: "웹·문서에서 복사해 붙여 넣으면 서식과 이미지가 함께 들어갑니다." }),
+    editor,
+    el("p", { class: "section-title", text: "첨부파일" }),
+    el("div", { class: "attach-actions" }, [attachBtn, fileInput]),
+    uploadState,
+    attachList
   ]), el("div", { class: "action-row" }, [cancel, save]));
 }
 
