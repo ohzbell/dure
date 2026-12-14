@@ -358,20 +358,20 @@ const COMMON_QUESTIONS = [
     "(나) 신속한 보도는 유권자의 판단에 도움이 되지만, 사실이 아닌 내용을 반복해서 보여 주면 당사자가 피해를 입을 수 있다. 보도하지 않는 선택에도 학생에게 중요한 정보를 놓치게 할 위험이 있다.",
     "[문제] ① 학교 신문 편집장이라면 영상 공개 여부를 어떻게 결정하겠는가? ② 보도 전 확인할 사항 두 가지와 이미 퍼진 잘못된 정보를 바로잡을 방안을 제시하시오."
   ]),
-  commonQuestion("c2703", "", "예상 · AI", "AI 선발 점수와 기회의 공정성", [
-    "(가) 학교가 국제교류 참가자를 고를 때 AI에 영어 발표 경험과 교외 활동 횟수를 입력해 점수를 매긴다. 모든 신청자에게 같은 기준을 빠르게 적용할 수 있다.",
-    "(나) 영어 발표 기회나 교외 활동에 접근하기 어려운 학생은 학습 의지가 높아도 낮은 점수를 받을 수 있다. 점수를 얻는 항목이 실제 활동에 필요한 능력을 얼마나 보여 주는지도 분명하지 않다.",
-    "[문제] ① 두 제시문이 강조하는 공정성의 차이를 설명하시오. ② AI 점수의 활용 범위와 이의 제기 절차를 포함한 선발 방안을 제안하시오."
+  commonQuestion("c2717", "", "예상 · 탐구 윤리", "예상과 다른 탐구 결과", [
+    "(가) 한 모둠은 점심시간 안내 방송을 줄이면 교실이 조용해질 것으로 예상하고 일주일 동안 관찰했다. 나흘은 예상과 같았지만, 하루는 오히려 더 시끄러웠다. 그날은 옆 교실에서 행사를 했지만 그것이 소음의 원인이었는지는 확실하지 않다.",
+    "(나) 한 친구는 평소와 다른 날을 빼야 전후를 공정하게 비교할 수 있다고 말한다. 다른 친구는 결과를 본 뒤 예상과 다른 날을 빼면 결론이 실제보다 확실해 보일 수 있다고 말한다.",
+    "[문제] ① 두 친구가 각각 어떤 점을 걱정하는지 설명하시오. ② 모둠 대표라면 그날의 기록을 발표에 어떻게 반영할지 결정하고, 그 이유를 말하시오."
   ]),
-  commonQuestion("c2704", "", "예상 · AI", "AI 번역과 국제교류", [
-    "(가) 자매학교 교류에서 실시간 AI 번역을 사용하자 외국어에 자신 없는 학생도 토론에 참여할 수 있었다.",
-    "(나) 한 학생은 상대에게 사실을 조심스럽게 확인하는 뜻으로 말했지만, 번역기는 이를 단정적인 비난으로 옮겼다. 대화에 동의하지 않은 사람의 음성도 번역 서비스에 전송될 수 있다.",
-    "[문제] ① 운영 책임자라면 어떤 상황에서 AI 번역을 허용하고 어떤 상황에서 사람이 확인하게 하겠는가? ② 오해를 바로잡는 방법과 개인정보를 보호할 원칙을 하나씩 말하시오."
+  commonQuestion("c2718", "", "예상 · 국제교류", "자매학교 교류와 대화 방식의 차이", [
+    "(가) 자매학교 학생들이 교류 행사에서 함께 전시 주제를 정했다. 한 학생은 상대가 제안에 아무 말도 하지 않자 동의했다고 생각해 역할을 나누었다. 상대는 반대 의견이 있었지만, 바로 반박하면 무례해 보일까 봐 말을 아꼈다고 한다.",
+    "(나) 의견을 바로 말하면 서로의 생각을 빨리 확인할 수 있다. 잠시 생각할 시간을 두면 신중한 의견을 들을 수 있다. 평소 익숙한 방식이 다르면 같은 침묵도 동의나 망설임으로 다르게 해석될 수 있다.",
+    "[문제] ① 두 학생이 같은 상황을 다르게 이해한 이유를 (나)에 근거해 설명하시오. ② 진행자라면 다음 회의에서 모든 학생의 의견을 확인하기 위해 어떤 규칙 하나를 정할지, 그 이유와 함께 말하시오."
   ]),
-  commonQuestion("c2705", "", "예상 · AI", "AI 학습 자료와 창작자의 권리", [
-    "(가) 학교 동아리가 그림을 만드는 AI를 시험한다. 한 학생은 학교 누리집에 공개된 그림을 AI에 학습시키면 누구나 쉽게 홍보물을 만들 수 있다고 말한다.",
-    "(나) 그림을 올린 학생은 다른 사람이 감상하길 바랐을 뿐, 그림이 AI 학습에 쓰이는 데 동의한 적은 없다고 말한다.",
-    "[문제] ① 두 학생이 각각 중요하게 여기는 가치를 비교하시오. ② 동아리 부장이라면 어떤 그림을 학습에 쓸 수 있도록 할지 기준 하나를 정하고, 그 이유를 말하시오."
+  commonQuestion("c2719", "", "예상 · 공동체", "공용 물품 파손과 친구의 부탁", [
+    "(가) 학교 동아리에서 빌린 공용 물품을 친구가 실수로 망가뜨렸다. 다음 날 다른 동아리도 그 물품을 사용할 예정이다. 친구는 혼날까 봐 두렵다며 자신이 수리 방법을 알아볼 때까지만 선생님에게 알리지 말아 달라고 부탁한다.",
+    "(나) 잘못을 인정하고 스스로 해결할 기회를 주는 것은 친구를 배려하는 방법이다. 그러나 고장이 난 사실을 제때 알리지 않으면 다른 사람이 대체 물품을 마련할 기회를 놓칠 수 있다.",
+    "[문제] ① 친구의 부탁을 들어줄 때 지킬 수 있는 가치와 다른 동아리가 겪을 수 있는 문제를 각각 말하시오. ② 동아리 부장이라면 누구에게 언제 무엇을 알릴지 정하고, 자신의 결정을 친구에게 어떻게 설명할지 말하시오."
   ]),
   commonQuestion("c2706", "", "예상 · 2026 국제 이슈", "EU 탄소국경조정제도와 무역의 공정성", [
     "(가·사실) 유럽연합은 2026년 1월부터 일부 수입품을 만들 때 나온 탄소배출량에 따라 비용을 매기는 제도를 본격 시행했다. 유럽연합 안팎에서 만든 제품에 비슷한 탄소 비용을 적용하자는 취지다. 다만 배출량을 재거나 줄일 장비가 부족한 업체에는 같은 기준도 더 큰 부담이 될 수 있다.",
@@ -438,11 +438,16 @@ const COMMON_QUESTION_ADDITIONS = [
 const COMMON_QUESTION_DETAILS = new Map([...COMMON_QUESTIONS, ...COMMON_QUESTION_ADDITIONS].map((entry) => [entry.question.id, entry]));
 const BASE_COMMON_INTERVIEW_REVISION = "c0rev202612";
 const EXPANDED_COMMON_INTERVIEW_REVISION = "c0rev202612b";
-const COMMON_INTERVIEW_REVISION = "c0rev202612c";
+const CALIBRATED_COMMON_INTERVIEW_REVISION = "c0rev202612c";
+const COMMON_INTERVIEW_REVISION = "c0rev202612d";
 const COMMON_INTERVIEW_LIMIT = 79; // The server cap is 80 rows, including the revision marker.
+const REPLACED_COMMON_QUESTIONS = new Map([
+  ["c2703", "c2717"],
+  ["c2704", "c2718"],
+  ["c2705", "c2719"]
+]);
 const COMMON_PROMPTS_BEFORE_CALIBRATION = new Map([
   ["c2701", "323:b4c617b5"],
-  ["c2705", "320:83979652"],
   ["c2706", "371:ae6c1977"],
   ["c2707", "349:448db28b"],
   ["c2708", "380:8e5e99fe"],
@@ -751,16 +756,28 @@ function mergeInterview(remote) {
     const seed = SEED_INTERVIEW[tab.id] || [];
     const list = Array.isArray(remote && remote[tab.id]) ? remote[tab.id] : [];
     if (tab.id === "common") {
-      const revisions = new Set([COMMON_INTERVIEW_REVISION, EXPANDED_COMMON_INTERVIEW_REVISION, BASE_COMMON_INTERVIEW_REVISION]);
+      const revisions = new Set([COMMON_INTERVIEW_REVISION, CALIBRATED_COMMON_INTERVIEW_REVISION,
+        EXPANDED_COMMON_INTERVIEW_REVISION, BASE_COMMON_INTERVIEW_REVISION]);
       const ids = new Set(list.map((item) => item?.id));
       const current = ids.has(COMMON_INTERVIEW_REVISION);
-      const expanded = current || ids.has(EXPANDED_COMMON_INTERVIEW_REVISION);
+      const calibrated = current || ids.has(CALIBRATED_COMMON_INTERVIEW_REVISION);
+      const expanded = calibrated || ids.has(EXPANDED_COMMON_INTERVIEW_REVISION);
       if (!expanded && !ids.has(BASE_COMMON_INTERVIEW_REVISION)) {
         out.common = JSON.parse(JSON.stringify(seed));
         return;
       }
       const saved = list.filter((item) => item?.id && !revisions.has(item.id));
-      out.common = current ? saved : saved.map(calibrateSavedCommonPrompt);
+      out.common = saved.flatMap((item) => {
+        const replacement = REPLACED_COMMON_QUESTIONS.get(item.id);
+        if (!replacement) return [calibrated ? item : calibrateSavedCommonPrompt(item)];
+        // Keep old answers as reference only; the new question starts with a blank answer.
+        const rows = typeof item.answer === "string" && item.answer.trim() ? [item] : [];
+        if (!current && !ids.has(replacement)) {
+          const question = COMMON_QUESTION_DETAILS.get(replacement).question;
+          rows.unshift({ ...question, years: question.years.slice() });
+        }
+        return rows;
+      });
       if (!expanded) {
         // Upgrade saved lists without reinstating old deletions or replacing answers.
         for (const { question } of COMMON_QUESTION_ADDITIONS) {
@@ -868,7 +885,7 @@ async function flushSave(manual) {
   const run = async () => {
     if (!state.session) return;
     if (state.doc.interview.common.length > COMMON_INTERVIEW_LIMIT) {
-      const message = "공통문항을 " + COMMON_INTERVIEW_LIMIT + "개 이하로 정리한 뒤 저장해 주세요.";
+      const message = "공통문항과 교체 전 답변을 합쳐 " + COMMON_INTERVIEW_LIMIT + "개 이하로 정리한 뒤 저장해 주세요.";
       setSaveState(message, "err");
       if (manual) toast(message);
       return;
@@ -1859,7 +1876,8 @@ function renderInterview() {
       text: "동탄국제고 공통면접 · 기출을 학년도순으로 먼저 배치했습니다. 기출 복원 문항의 지문은 출처의 요지를 다시 쓴 것으로, 학교 문제지 원문과 다를 수 있습니다."
     }));
   }
-  list.forEach((item, index) => {
+  const active = isCommon ? list.filter((item) => !REPLACED_COMMON_QUESTIONS.has(item.id)) : list;
+  active.forEach((item, index) => {
     const area = el("textarea", { rows: "5", maxlength: "8000", "aria-label": "답변" });
     area.value = item.answer || "";
     area.addEventListener("input", () => {
@@ -1916,7 +1934,7 @@ function renderInterview() {
       return;
     }
     if (isCommon && list.length >= COMMON_INTERVIEW_LIMIT) {
-      toast("공통문항은 최대 " + COMMON_INTERVIEW_LIMIT + "개까지 저장할 수 있습니다.");
+      toast("공통문항과 교체 전 답변을 합쳐 최대 " + COMMON_INTERVIEW_LIMIT + "개까지 저장할 수 있습니다.");
       return;
     }
     const years = addYear.value.trim() ? [addYear.value.trim().replace(/년$/, "")] : ["유형"];
@@ -1938,6 +1956,27 @@ function renderInterview() {
     addYear,
     addBtn
   ]));
+  const archived = isCommon ? list.filter((item) => REPLACED_COMMON_QUESTIONS.has(item.id)) : [];
+  if (archived.length) {
+    stack.append(el("details", { class: "card" }, [
+      el("summary", { text: "교체 전 문항에 저장한 답변" }),
+      ...archived.map((item) => el("section", { class: "q-prompt" }, [
+        el("p", { class: "q-task", text: String(item.text || "").split("\n\n")[0] }),
+        el("p", { text: item.answer }),
+        el("div", { class: "action-row" }, [el("button", {
+          type: "button",
+          class: "btn btn-danger",
+          text: "보관 답변 삭제",
+          onclick: () => {
+            if (!window.confirm("이 보관 답변을 삭제할까요?")) return;
+            state.doc.interview.common = state.doc.interview.common.filter((row) => row.id !== item.id);
+            queueSave(true);
+            renderInterview();
+          }
+        })])
+      ]))
+    ]));
+  }
   main.replaceChildren(stack);
 }
 
