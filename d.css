@@ -726,6 +726,38 @@ a.rail-btn {
   line-height: 1.45;
 }
 
+.q-prompt {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f7f9fb;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.q-prompt p, .q-sources p {
+  margin: 0;
+}
+
+.q-task {
+  font-weight: 650;
+}
+
+.q-sources {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.q-sources a {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
 .btn-icon {
   flex: 0 0 auto;
   width: 36px;
