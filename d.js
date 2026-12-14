@@ -440,7 +440,9 @@ const BASE_COMMON_INTERVIEW_REVISION = "c0rev202612";
 const EXPANDED_COMMON_INTERVIEW_REVISION = "c0rev202612b";
 const CALIBRATED_COMMON_INTERVIEW_REVISION = "c0rev202612c";
 const COMMON_INTERVIEW_REVISION = "c0rev202612d";
-const COMMON_INTERVIEW_LIMIT = 79; // The server cap is 80 rows, including the revision marker.
+const INTERVIEW_ROW_LIMIT = 80;
+const COMMON_INTERVIEW_LIMIT = INTERVIEW_ROW_LIMIT - 1; // Reserve a row for the revision marker.
+const BASIC_INTERVIEW_EMPTY = "a0mockv1";
 const REPLACED_COMMON_QUESTIONS = new Map([
   ["c2703", "c2717"],
   ["c2704", "c2718"],
@@ -517,7 +519,7 @@ const SEED_INTERVIEW = {
     q("e311", "[기숙사 공동체 생활 및 인성 확장 검증] 중학교 시절 친구들과 협력하면서 본인이 실수하거나 팀에 피해를 주었던 경험이 있다면 솔직하게 말해 보고, 그때 주변 친구들의 어떤 반응이 큰 힘이 되었나요?", ["유형"]),
     q("e312", "[기숙사 공동체 생활 및 인성 확장 검증] 마지막으로, 동탄국제고에서 3년간 함께 생활할 친구들과 선생님들에게 본인은 어떤 학생으로 기억되고 싶으며, 우리 학교 공동체에 어떤 긍정적인 에너지를 줄 수 있나요?", ["유형"])
   ],
-  essayAll: [
+  basic: [
     q("a01", "자소서 세 문항을 관통하는 본인의 키워드 하나를 고르고, 각 문항과 어떻게 연결되는지 말해 보세요.", ["유형"]),
     q("a02", "면접관이 자소서에서 가장 먼저 물어볼 것 같은 부분과, 그 답을 준비해 말해 보세요.", ["유형"]),
     q("a03", "자기주도학습·진로·인성 중 본인이 가장 자신 있는 영역과, 보완이 필요한 영역을 말해 보세요.", ["유형"]),
@@ -536,7 +538,9 @@ const INTERVIEW_TABS = [
   { id: "essay1", title: "자소서 1번" },
   { id: "essay2", title: "자소서 2번" },
   { id: "essay3", title: "자소서 3번" },
-  { id: "essayAll", title: "종합" }
+  { id: "essayAll", title: "종합" },
+  { id: "final", title: "최종" },
+  { id: "basic", title: "기초" }
 ];
 
 const state = {
@@ -568,6 +572,7 @@ function emptyDoc() {
       q3: { text: "", ideas: "", updatedAt: "", backups: [] }
     },
     interview: JSON.parse(JSON.stringify(SEED_INTERVIEW)),
+    mockAnswers: {},
     posts: [],
     updatedAt: ""
   };
@@ -750,9 +755,35 @@ function calibrateSavedCommonPrompt(item) {
     : item;
 }
 
+// Keep using the API's existing essayAll bucket: the old questions live in
+// 기초, while the two fixed exam tabs contribute only their nonempty answer rows.
+function unpackMockPractice(list) {
+  const rows = Array.isArray(list) ? list.filter((item) => item?.id) : [];
+  const basic = rows.filter(({ id }) => id !== BASIC_INTERVIEW_EMPTY && !MOCK_QUESTION_IDS.has(id));
+  const answers = Object.fromEntries(rows
+    .filter(({ id, answer }) => MOCK_QUESTION_IDS.has(id) && typeof answer === "string" && answer.trim())
+    .map(({ id, answer, updatedAt }) => [id, { answer, updatedAt }]));
+  return {
+    basic: rows.length ? basic : JSON.parse(JSON.stringify(SEED_INTERVIEW.basic)),
+    answers
+  };
+}
+
+function packMockPractice(doc) {
+  const rows = [
+    ...doc.interview.basic,
+    ...Object.entries(doc.mockAnswers).map(([id, draft]) => ({
+      ...q(id, "모의면접 답변"),
+      ...draft
+    }))
+  ];
+  return rows.length ? rows : [q(BASIC_INTERVIEW_EMPTY, "기초 문항 없음")];
+}
+
 function mergeInterview(remote) {
   const out = {};
   INTERVIEW_TABS.forEach((tab) => {
+    if (tab.id === "basic" || Object.hasOwn(MOCK_INTERVIEWS, tab.id)) return;
     const seed = SEED_INTERVIEW[tab.id] || [];
     const list = Array.isArray(remote && remote[tab.id]) ? remote[tab.id] : [];
     if (tab.id === "common") {
@@ -834,6 +865,9 @@ function applyDoc(doc) {
     });
   }
   next.interview = mergeInterview(doc && doc.interview);
+  const practice = unpackMockPractice(doc?.interview?.essayAll);
+  next.interview.basic = practice.basic;
+  next.mockAnswers = practice.answers;
   next.posts = Array.isArray(doc && doc.posts)
     ? doc.posts.map((row) => ({
       id: row.id || uid(),
@@ -859,7 +893,11 @@ function applyDoc(doc) {
 }
 
 function snapshot() {
-  const interview = JSON.parse(JSON.stringify(state.doc.interview));
+  const interview = JSON.parse(JSON.stringify({
+    ...state.doc.interview,
+    essayAll: packMockPractice(state.doc)
+  }));
+  delete interview.basic;
   // The server stores question rows only. Keep the revision even if all rows are deleted.
   interview.common.unshift(q(COMMON_INTERVIEW_REVISION, "공통문항 등록 버전"));
   return {
@@ -891,6 +929,12 @@ async function flushSave(manual) {
       return;
     }
     const payload = snapshot();
+    if (payload.interview.essayAll.length > INTERVIEW_ROW_LIMIT) {
+      const message = "기초 문항과 모의면접 답변을 합쳐 " + INTERVIEW_ROW_LIMIT + "개 이하로 정리해 주세요.";
+      setSaveState(message, "err");
+      if (manual) toast(message);
+      return;
+    }
     const stamp = contentStamp(payload);
     state.saving = true;
     setSaveButtonsBusy(true);
@@ -1852,6 +1896,72 @@ function openQuestionEdit(item) {
   ]));
 }
 
+function renderMockQuestion(question, setLabel) {
+  const label = setLabel + " " + question.label + " 답변";
+  const area = el("textarea", { rows: "5", maxlength: "2600", "aria-label": label });
+  area.value = state.doc.mockAnswers[question.id]?.answer || "";
+  area.addEventListener("input", () => {
+    const drafts = state.doc.mockAnswers;
+    if (area.value.trim()) {
+      if (!drafts[question.id] && packMockPractice(state.doc).length >= INTERVIEW_ROW_LIMIT) {
+        area.value = "";
+        toast("기초 문항과 모의면접 답변이 저장 한도에 도달했습니다.");
+        return;
+      }
+      drafts[question.id] = { answer: area.value, updatedAt: new Date().toISOString() };
+    } else {
+      delete drafts[question.id];
+    }
+    queueSave(false);
+  });
+  return el("section", { class: "q-card" }, [
+    el("h3", { text: question.label }),
+    el("div", { class: "q-prompt" }, question.parts.map((part) =>
+      el("p", { class: part.startsWith("[문제]") ? "q-task" : "", text: part })
+    )),
+    area
+  ]);
+}
+
+function renderMockPractice(stack, tabId) {
+  const final = tabId === "final";
+  stack.append(el("p", {
+    class: "desc",
+    text: final
+      ? "실전 모의면접 10세트 · 공통질문 1개 + 개별질문 2개. 공통질문만 필기 없이 5분간 구상한 뒤, 개별질문을 열고 별도 구상 없이 세 문항에 5분 이내로 답해 보세요."
+      : "개별면접 10세트 · 세트마다 개별질문 2개. 자소서 1~3번 본문(아이디어 제외)과 기출 복기 유형을 바탕으로 만든 연습 문항입니다."
+  }));
+  MOCK_INTERVIEWS[tabId].forEach((questions, index) => {
+    const setLabel = (index + 1) + "세트";
+    const cards = questions.map((question) => renderMockQuestion(question, setLabel));
+    const body = final ? [
+      cards[0],
+      el("details", { class: "mock-reveal" }, [
+        el("summary", { text: "개별질문 2개 열기" }),
+        el("div", { class: "stack" }, cards.slice(1))
+      ])
+    ] : cards;
+    stack.append(el("details", { class: "card mock-set" }, [
+      el("summary", { text: setLabel }),
+      el("div", { class: "stack" }, body)
+    ]));
+  });
+  stack.append(el("details", { class: "card mock-set" }, [
+    el("summary", { text: "출제 기준 및 참고 자료" }),
+    el("div", { class: "q-sources" }, [
+      el("p", {
+        text: "학교 면접 평가: 자기주도학습 25점(학습 과정·지원동기·진로계획), 인성 15점(중학교 활동에서의 배려·나눔·협력·타인 존중·규칙 준수와 배운 점). 점수는 영역별 학교 배점이며 문항별 배점은 아닙니다."
+      }),
+      el("p", {
+        text: "공개 기출 복기와 학교의 출제 원칙을 참고해 새로 만든 모의문항입니다. 개별질문은 본문의 경험과 계획을 중심으로, 공통질문은 제시문 안의 근거로 판단하도록 구성했습니다."
+      }),
+      el("ul", {}, MOCK_INTERVIEW_SOURCES.map(([text, href]) =>
+        el("li", {}, [el("a", { text, href, target: "_blank", rel: "noopener noreferrer" })])
+      ))
+    ])
+  ]));
+}
+
 function renderInterview() {
   const main = document.getElementById("main");
   const nav = el("div", { class: "interview-nav" });
@@ -1859,6 +1969,7 @@ function renderInterview() {
     const chip = el("button", {
       type: "button",
       class: "chip" + (state.interviewTab === tab.id ? " is-on" : ""),
+      "aria-pressed": String(state.interviewTab === tab.id),
       text: tab.title
     });
     chip.addEventListener("click", () => {
@@ -1869,6 +1980,11 @@ function renderInterview() {
   });
   const list = state.doc.interview[state.interviewTab] || [];
   const stack = el("div", { class: "stack" }, [nav]);
+  if (Object.hasOwn(MOCK_INTERVIEWS, state.interviewTab)) {
+    renderMockPractice(stack, state.interviewTab);
+    main.replaceChildren(stack);
+    return;
+  }
   const isCommon = state.interviewTab === "common";
   if (isCommon) {
     stack.append(el("p", {
@@ -1935,6 +2051,10 @@ function renderInterview() {
     }
     if (isCommon && list.length >= COMMON_INTERVIEW_LIMIT) {
       toast("공통문항과 교체 전 답변을 합쳐 최대 " + COMMON_INTERVIEW_LIMIT + "개까지 저장할 수 있습니다.");
+      return;
+    }
+    if (state.interviewTab === "basic" && packMockPractice(state.doc).length >= INTERVIEW_ROW_LIMIT) {
+      toast("기초 문항과 모의면접 답변이 저장 한도에 도달했습니다.");
       return;
     }
     const years = addYear.value.trim() ? [addYear.value.trim().replace(/년$/, "")] : ["유형"];

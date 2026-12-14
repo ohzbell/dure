@@ -758,6 +758,25 @@ a.rail-btn {
   text-decoration: underline;
 }
 
+.mock-set > summary,
+.mock-reveal > summary {
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.mock-set[open] > summary,
+.mock-reveal[open] > summary {
+  margin-bottom: 12px;
+}
+
+.mock-reveal {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f7f9fb;
+}
+
 .btn-icon {
   flex: 0 0 auto;
   width: 36px;
