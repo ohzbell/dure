@@ -405,11 +405,43 @@ const COMMON_QUESTIONS = [
   ])
 ];
 
-const COMMON_QUESTION_DETAILS = new Map(COMMON_QUESTIONS.map((entry) => [entry.question.id, entry]));
-const COMMON_INTERVIEW_REVISION = "c0rev202612";
+const SCHOOL_INTERVIEW_SOURCE = ["동탄국제고 2026학년도 입학전형 영향평가", "https://www.dtg.hs.kr/020201/85"];
+const GYEONGGI_ADMISSIONS_SOURCE = ["경기도교육청 2027학년도 고입 전형 기본계획", "https://www.goe.go.kr/resource/goe/na/bbs_2430/2026/03/e88abfe2-8daa-494e-9cb8-a2d030225b45.pdf"];
+const COMMON_QUESTION_ADDITIONS = [
+  commonQuestion("c2712", "", "예상 · 2026 국제 이슈", "네팔 라수와 홍수와 기후 위험", [
+    "(가·사실) 2026년 8월 26일 네팔과 중국의 접경 히말라야에서 암벽과 빙하 일부가 무너졌다. 물과 돌이 섞인 급류가 네팔 라수와를 비롯한 하류 지역의 마을과 도로를 덮쳤다.",
+    "(나·연구 요지) 연구진은 장기적인 온난화로 암벽 틈의 얼음이 녹아 원래 지질적으로 취약했던 비탈의 안정성이 더 낮아졌을 수 있다고 보았다. 다만 인간이 일으킨 기후변화가 없었다면 이 붕괴가 일어나지 않았을 것이라고 결론 내리지는 않았다.",
+    "[문제] ① (가)와 (나)를 바탕으로 홍수의 직접 계기와 기후변화가 위험을 키웠을 가능성을 구분해 설명하시오. ② 같은 피해를 줄이기 위해 네팔 정부와 국제사회가 우선할 일을 각각 하나씩 제안하고, 그 이유를 말하시오."
+  ], [["UNICEF 네팔 10월 13일 상황 보고서", "https://www.unicef.org/nepal/media/31801/file/UNICEF%20Nepal%20-%20Humanitarian%20Situation%20Report%20No.%207%20(13%20October%202026).pdf.pdf"], ["세계기상귀속연구(WWA) 라수와 재해 분석", "https://www.worldweatherattribution.org/rapid-warming-in-the-himalaya-exacerbates-geohazard-cascades-beyond-adaptation-limits/"]]),
+  commonQuestion("c2713", "", "예상 · 2026 국제 이슈", "러시아의 우크라이나 침공과 전쟁 윤리", [
+    "(가·사실) 유엔 인권감시단은 2026년 6~11월 러시아의 우크라이나 전력·난방 시설 공격이 크게 늘어 광범위한 정전이 발생했다고 보고했다. 겨울철 정전은 난방과 병원 운영을 어렵게 한다.",
+    "(나·원칙) 유엔 헌장은 다른 나라의 영토 보전이나 정치적 독립을 해치는 무력 사용을 금지하고, 무력 공격을 받은 국가의 자위권을 인정한다. 전쟁이 벌어진 뒤에는 어느 쪽도 민간인을 공격해서는 안 되며, 예상되는 부수적 민간 피해가 구체적이고 직접적인 군사적 이익에 비해 지나쳐서도 안 된다.",
+    "[문제] ① 국가가 내세운 안보 목적과 전쟁 중 민간인을 보호할 의무를 왜 별도로 판단해야 하는지 (가)에 비추어 설명하시오. ② 국제사회가 민간인 피해를 줄이기 위해 우선할 조치 하나와 그 이유를 말하시오."
+  ], [["유엔 우크라이나 인권감시단 12월 9일 보고서", "https://ukraine.ohchr.org/en/Report-on-the-human-rights-situation-in-Ukraine-1-June-2026-to-30-November-2026"], ["유엔 헌장 제2조·제51조", "https://www.un.org/en/about-us/un-charter/full-text"], ["국제적십자위원회 전쟁법 설명", "https://www.icrc.org/en/document/FAQ-rules-of-war-ihl"]]),
+  commonQuestion("c2714", "", "예상 · 기출 흐름", "독서토론 참여: 보상과 자기주도성", [
+    "(가) 학급 독서토론에 늘 비슷한 학생만 참여하자 학생회는 발언할 때마다 점수를 주자고 한다. A는 점수가 있으면 처음 발언할 용기가 날 것이라 하고, B는 점수만 받으려는 짧은 발언이 늘 수 있다고 걱정한다.",
+    "(나) 외적 동기는 점수나 보상처럼 활동 밖의 이유에서, 내적 동기는 활동에서 느끼는 흥미나 의미에서 생긴다. 보상은 시작을 도울 수 있지만, 자신이 선택했다는 느낌과 활동이 유익했다는 경험도 참여를 지속하는 데 도움이 된다.",
+    "[문제] ① 두 동기의 관점에서 발언 점수제의 장점과 한계를 설명하시오. ② 발언이 적은 학생의 첫 참여를 돕고, 점수 없이도 참여가 이어지게 할 운영안을 제시하시오. 한 달 뒤 효과를 판단할 기준도 한 가지 말하시오."
+  ], [RECENT_INTERVIEW_SOURCE, SCHOOL_INTERVIEW_SOURCE], "2026학년도 동기·강화 기출의 형식을 독서토론 운영에 적용한 창작 문항입니다."),
+  commonQuestion("c2715", "", "예상 · 기출 흐름", "토론의 발언 시간과 실질적 참여", [
+    "(가) 학급 토론에서는 모든 학생에게 즉석 발언 시간 1분을 준다. 일부 학생은 바로 말할 수 있지만, 다른 학생은 짧게 메모하거나 질문을 다시 들을 시간이 있어야 자기 의견을 전달할 수 있다고 한다.",
+    "(나) 한 방식은 모두에게 같은 시간과 절차를 적용하는 것이다. 다른 방식은 준비 방식에 차이를 두더라도 모두가 자신의 견해를 발표할 기회를 실제로 누리도록 돕는 것이다.",
+    "[문제] ① (나)의 두 방식이 각각 무엇을 공정하다고 보는지 비교하시오. ② 토론 총시간을 늘릴 수 없다면 (가)의 규칙을 어떻게 정하겠는가? 새 규칙에서 불이익을 받을 수 있는 학생과 보완책까지 말하시오."
+  ], [RECENT_INTERVIEW_SOURCE, GYEONGGI_ADMISSIONS_SOURCE], "2026학년도 형식적·실질적 평등 기출의 관점 비교와 한계 보완 형식을 따랐습니다."),
+  commonQuestion("c2716", "", "예상 · 기출 흐름", "학급 홍보 영상과 촬영 거부", [
+    "(가) 학교 소개 영상에 학급 활동을 담기로 했다. 한 학생은 얼굴이 외부에 공개되는 것을 원하지 않지만 대본 작성과 편집은 돕겠다고 한다. 일부 친구는 한 명만 빠져도 모두가 함께한 활동으로 보이기 어렵다고 말한다.",
+    "(나) 개인의 선택은 다른 사람에게 해를 끼치지 않는 범위에서 존중되어야 한다. 공동 활동에 속한 사람에게는 함께 정한 목표에 기여할 책임도 있지만, 그 기여가 꼭 모두에게 같은 방식일 필요는 없다.",
+    "[문제] ① (나)를 바탕으로 영상 촬영을 거부한 학생과 다른 친구들의 입장을 각각 설명하시오. ② 학급 대표라면 공개 범위와 역할 분담을 어떻게 정할지 제안하고, 그 기준이 다른 학급 활동에도 적용될 수 있는지 말하시오."
+  ], [["2025학년도 동탄국제고 합격생 복기", "https://m.blog.naver.com/themoon5000/223719173336"], SCHOOL_INTERVIEW_SOURCE, GYEONGGI_ADMISSIONS_SOURCE], "2025학년도 개인의 자유와 학급 활동 기출을 참고한 창작 문항입니다.")
+];
+
+const COMMON_QUESTION_DETAILS = new Map([...COMMON_QUESTIONS, ...COMMON_QUESTION_ADDITIONS].map((entry) => [entry.question.id, entry]));
+const PREVIOUS_COMMON_INTERVIEW_REVISION = "c0rev202612";
+const COMMON_INTERVIEW_REVISION = "c0rev202612b";
+const COMMON_INTERVIEW_LIMIT = 79; // The server cap is 80 rows, including the revision marker.
 
 const SEED_INTERVIEW = {
-  common: COMMON_QUESTIONS.map(({ question }) => question),
+  common: [...COMMON_QUESTION_DETAILS.values()].map(({ question }) => question),
   essay1: [
     q("e101", "[탐구 동기 및 초기 가설] 미디어를 통해 빈곤 국가의 생활상을 접하고 부당함을 느꼈다고 했는데, 구체적으로 어떤 매체의 어떤 장면이 가장 충격적이었으며, 처음 탐구를 시작할 때 본인이 세운 가설은 무엇이었나요?", ["유형"]),
     q("e102", "[탐구 동기 및 초기 가설] 단순한 동정심이나 봉사 활동에서 그치지 않고 '국가 간 부의 격차 원인'이라는 구조적 탐구로 주제를 확장한 이유는 무엇이며, 그 과정에서 가장 어려웠던 점은 무엇이었나요?", ["유형"]),
@@ -691,10 +723,21 @@ function mergeInterview(remote) {
     const seed = SEED_INTERVIEW[tab.id] || [];
     const list = Array.isArray(remote && remote[tab.id]) ? remote[tab.id] : [];
     if (tab.id === "common") {
-      // Replace the previous set once, then honor edits and deletions in the saved set.
-      out.common = list.some((item) => item?.id === COMMON_INTERVIEW_REVISION)
-        ? list.filter((item) => item?.id && item.id !== COMMON_INTERVIEW_REVISION)
-        : JSON.parse(JSON.stringify(seed));
+      const current = list.some((item) => item?.id === COMMON_INTERVIEW_REVISION);
+      const previous = list.some((item) => item?.id === PREVIOUS_COMMON_INTERVIEW_REVISION);
+      if (!current && !previous) {
+        out.common = JSON.parse(JSON.stringify(seed));
+        return;
+      }
+      out.common = list.filter((item) => item?.id &&
+        item.id !== COMMON_INTERVIEW_REVISION && item.id !== PREVIOUS_COMMON_INTERVIEW_REVISION);
+      if (!current) {
+        // Upgrade saved lists without reinstating old deletions or replacing answers.
+        const existing = new Set(out.common.map((item) => item.id));
+        for (const { question } of COMMON_QUESTION_ADDITIONS) {
+          if (!existing.has(question.id)) out.common.push(JSON.parse(JSON.stringify(question)));
+        }
+      }
       return;
     }
     if (!list.length) {
@@ -795,6 +838,12 @@ async function flushSave(manual) {
   window.clearTimeout(saveTimer);
   const run = async () => {
     if (!state.session) return;
+    if (state.doc.interview.common.length > COMMON_INTERVIEW_LIMIT) {
+      const message = "공통문항을 " + COMMON_INTERVIEW_LIMIT + "개 이하로 정리한 뒤 저장해 주세요.";
+      setSaveState(message, "err");
+      if (manual) toast(message);
+      return;
+    }
     const payload = snapshot();
     const stamp = contentStamp(payload);
     state.saving = true;
@@ -1837,8 +1886,8 @@ function renderInterview() {
       toast("문항을 입력해 주세요.");
       return;
     }
-    if (isCommon && list.length >= 79) {
-      toast("공통문항은 최대 79개까지 저장할 수 있습니다.");
+    if (isCommon && list.length >= COMMON_INTERVIEW_LIMIT) {
+      toast("공통문항은 최대 " + COMMON_INTERVIEW_LIMIT + "개까지 저장할 수 있습니다.");
       return;
     }
     const years = addYear.value.trim() ? [addYear.value.trim().replace(/년$/, "")] : ["유형"];
