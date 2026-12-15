@@ -872,9 +872,51 @@ a.rail-btn {
   background: #fff;
 }
 
-.post-item strong {
+.post-item-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.post-item-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 15px;
+  font-weight: 500;
   letter-spacing: -0.01em;
+}
+
+.post-item-title:is(strong) {
+  font-weight: 800;
+}
+
+.post-important-badge {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #e8f1ff;
+  color: #174581;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.post-important-option {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.post-important-option input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
 }
 
 .post-item .meta {

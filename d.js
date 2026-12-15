@@ -872,6 +872,7 @@ function applyDoc(doc) {
     ? doc.posts.map((row) => ({
       id: row.id || uid(),
       title: row.title || "",
+      important: row.important === true,
       body: row.body || "",
       bodyHtml: row.bodyHtml || "",
       attachments: Array.isArray(row.attachments)
@@ -1312,7 +1313,10 @@ function insertHtmlIntoEditor(editor, savedRange, html) {
 }
 
 function sortedPosts() {
-  return (state.doc.posts || []).slice().sort((a, b) => String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || "")));
+  return (state.doc.posts || []).slice().sort((a, b) =>
+    Number(b.important === true) - Number(a.important === true) ||
+    String(b.updatedAt || b.createdAt || "").localeCompare(String(a.updatedAt || a.createdAt || ""))
+  );
 }
 
 function openInfoBoard() {
@@ -1324,7 +1328,10 @@ function openInfoBoard() {
     posts.forEach((post) => {
       const attachCount = (post.attachments || []).length;
       const btn = el("button", { type: "button", class: "post-item" }, [
-        el("strong", { text: post.title }),
+        el("span", { class: "post-item-heading" }, [
+          post.important ? el("span", { class: "post-important-badge", text: "중요" }) : null,
+          el(post.important ? "strong" : "span", { class: "post-item-title", text: post.title })
+        ]),
         el("span", { class: "meta", text: (post.authorName || authorLabel(post.authorId)) + " · " + formatWhen(post.updatedAt || post.createdAt) + (attachCount ? " · 첨부 " + attachCount : "") })
       ]);
       btn.addEventListener("click", () => openInfoRead(post.id));
@@ -1446,6 +1453,8 @@ function openInfoEditor(post) {
   const postId = isEdit ? post.id : uid();
   const title = el("input", { maxlength: "120", placeholder: "제목", "aria-label": "제목" });
   title.value = isEdit ? (post.title || "") : "";
+  const important = el("input", { type: "checkbox" });
+  important.checked = isEdit && post.important === true;
   const editor = el("div", {
     class: "rich-editor",
     contenteditable: "true",
@@ -1627,6 +1636,7 @@ function openInfoEditor(post) {
     if (!state.doc.posts) state.doc.posts = [];
     if (isEdit) {
       post.title = nextTitle;
+      post.important = important.checked;
       post.body = nextBody;
       post.bodyHtml = nextHtml;
       post.attachments = attachments.slice();
@@ -1637,6 +1647,7 @@ function openInfoEditor(post) {
       state.doc.posts.unshift({
         id: postId,
         title: nextTitle,
+        important: important.checked,
         body: nextBody,
         bodyHtml: nextHtml,
         attachments: attachments.slice(),
@@ -1659,6 +1670,10 @@ function openInfoEditor(post) {
   openModal(isEdit ? "글 수정" : "글쓰기", el("div", { class: "stack" }, [
     el("p", { class: "section-title", text: "제목" }),
     title,
+    el("label", { class: "post-important-option" }, [
+      important,
+      el("span", { text: "중요" })
+    ]),
     el("p", { class: "section-title", text: "내용" }),
     el("p", { class: "muted editor-hint", text: "웹·문서에서 복사해 붙여 넣으면 서식과 이미지가 함께 들어갑니다." }),
     editor,
